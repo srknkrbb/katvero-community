@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-preview.7
+
+- Isolate customer viewers by Grafana organization and restrict evidence to server-authorized targets.
+
 ## 1.1.0-preview.6
 
 - Navigate infrastructure by customer and datacenter. Scope Ask Katvero to explicitly linked descendants.

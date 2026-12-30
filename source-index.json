@@ -24,7 +24,7 @@
     "NOTICES.txt"
   ],
   [
-    "d63c96d2e6f7338b0c5dc0e060ec213c975c34e6d975d8d67ec13475c0621d7e",
+    "e35a93474c13f5e235d43b44a6310d3de802122f16a5e5aa20185347c3a08c3b",
     "README.md"
   ],
   [
@@ -48,7 +48,7 @@
     "compose.local-ai.yaml"
   ],
   [
-    "716f2c64de8ce47f162a62d4e9737dfe8459cfe5696180b34ddb35beeaddf112",
+    "c1e3a1b9ada723c79dd571282a9872208a7d52c48e4bbe4ec06307b59e1fee02",
     "compose.yaml"
   ],
   [
@@ -74,6 +74,10 @@
   [
     "2ab6cbaa8f138bd7830d7481ef28cdae4b41ceb1b9bde69fcec0777002aed596",
     "delivery/v1/control.py"
+  ],
+  [
+    "7a54212f59a27bb72b388793777c92db49ff2b768373a3c3deadb2042153f250",
+    "delivery/v1/customer_org.py"
   ],
   [
     "c65846050f5bf98dfad57d9a9f41410d0e5f404fd9ab600af86d647ceefddaae",
@@ -140,7 +144,7 @@
     "delivery/v1/loki.yaml"
   ],
   [
-    "d102a7aca478f2c8213fc3c39169b8102e1f50dc9e37da46a501c0a7642d2a42",
+    "394bfd4c74b1b6c7fb2bede4fa5d610c250987499428a0eb6f7307b2fd21ea98",
     "delivery/v1/manage.py"
   ],
   [
@@ -288,7 +292,7 @@
     "plugin/.npmrc"
   ],
   [
-    "4b7a6f1c0e8e6abd2479e2ef81a773251b9550ee243dd7fdfc1e39a59667e259",
+    "add378f654b26cede0e86b6e3709ca9483bad119399f556e835b2b381dfc86cb",
     "plugin/CHANGELOG.md"
   ],
   [
@@ -304,7 +308,7 @@
     "plugin/NOTICES.txt"
   ],
   [
-    "cf822c359939526e1c77b0c06a27eeb9601f4dd00cb2de80eedc3ccd90404e8a",
+    "58b44f285b6c274779d0406fbb4042646036bab6733921e99d7c74bd8a8f7f99",
     "plugin/README.md"
   ],
   [
@@ -320,11 +324,11 @@
     "plugin/go.sum"
   ],
   [
-    "658fed5c788c3732cda9423cc44f3cee3e4a46037caaa35bcfff8e41c8214530",
+    "ccdb920ac1c02028c48d08d5f263506b02336268b1c11f7de06b14c82ba99321",
     "plugin/package-lock.json"
   ],
   [
-    "0b9a52948936ff981784cf4c5c9748d3cdbc72d7829171ddbb179c211ab8deec",
+    "ad36d0d1e631d4a8facab54b3184400f00a55e007ecb0d2bf1d479818c8b48f4",
     "plugin/package.json"
   ],
   [
@@ -332,7 +336,7 @@
     "plugin/package.py"
   ],
   [
-    "388e8288567c4cf23ab51e4a9fb943eb96c997e4d45bba09c789fbc5de2dbff8",
+    "b5ac327bc71d42a6348ae418209e6d61c022687a3cbafda01f63f6f5d3767b62",
     "plugin/pkg/main.go"
   ],
   [
@@ -342,6 +346,10 @@
   [
     "a74bcf3ac6607472011f5b256714bc313229465da920a10427b782f62de2fabe",
     "plugin/src/assistant.ts"
+  ],
+  [
+    "b10c2edfa1578c439e32634105eda901373ddd2a33478ec74bb1d989231efc58",
+    "plugin/src/customer.tsx"
   ],
   [
     "861d5565c87b2ca3f4660e0a609d20b69f08a88ab81827d0661485d61cae1ed7",
@@ -360,11 +368,11 @@
     "plugin/src/img/office.jpg"
   ],
   [
-    "938c032d012e994e59ca558cdf8afe2b67d718e11d1910b7e2f3711739642866",
+    "d86a6a99807748300d04cf3b7dcb5284d30395759b9650c1b51f3396465a49ea",
     "plugin/src/infrastructure.ts"
   ],
   [
-    "53aa9790478eb6b29d88f0f587e0c8dc6865baeb058c167c624fd50b6548984e",
+    "e776c5b38c062534d2da58e292385069824fe848164ee1464059b4e1f04847d2",
     "plugin/src/module.tsx"
   ],
   [
@@ -412,11 +420,11 @@
     "plugin/src/panels.tsx"
   ],
   [
-    "3b1073c7617940f9250615766719099f9b89166d98a9dbc6a4f7445ff2f2e740",
+    "409446f5b6229f9e80af2c4bcdfb495623913dd88e8c4cf13c82118a77e17dc0",
     "plugin/src/planner.tsx"
   ],
   [
-    "f31c906a6270da34f5255600570c6a54fed65b5966cce9526330b6e3125862a6",
+    "60f7c1ab4a29bd91229d1afa4197cf1cb470876f360039a48c3c8a1d7c181aa7",
     "plugin/src/plugin.json"
   ],
   [
@@ -424,7 +432,7 @@
     "plugin/src/tree.tsx"
   ],
   [
-    "76007c5d3bfb8c3512117bf36a12ddde9a2c70468610586560a6f59927d69189",
+    "eaa499f82ed05af4628098f3e007a7533365a4d19d83aca4bb3e3ee1a1062b7e",
     "plugin/src/workspace.tsx"
   ],
   [
@@ -476,11 +484,11 @@
     "service/cmd/plugin/alternatives_test.go"
   ],
   [
-    "375ee18c7a6940f6f4b11a5b8d76455521f955b3655b53171faa2417ce613d84",
+    "686889bf5836f0df123528aa4c039d69779099123c6219ff188031f962f6ed99",
     "service/cmd/plugin/api.go"
   ],
   [
-    "aef34844050d8d6f173485769ee0d3c6e9f3c6d092a9301f74c2b29b3265ea3f",
+    "d1d1f7433d88cb9aaad9396f1e49f1d000ac8cd2914662dc27c594b3c7042704",
     "service/cmd/plugin/api_test.go"
   ],
   [
@@ -708,7 +716,7 @@
     "service/cmd/plugin/physical_test.go"
   ],
   [
-    "389f49778ad8b331e817b4aee14023a84a37627b0c01b2edc17f73b4e2e98840",
+    "0d2b0fc5a877ca70daa0c6c96e5adaef3e16250b0a32fd91d61e008410e209e0",
     "service/cmd/plugin/planning.go"
   ],
   [
@@ -822,6 +830,14 @@
   [
     "dae0185df68074402f6994320f75a49d708bf6eb1c5e5276a856c8cc5137ff90",
     "service/cmd/plugin/telemetry_test.go"
+  ],
+  [
+    "605f99918ab679269d2bf110de220cb238a5d8aa4da60a07dec4ce30ab21601f",
+    "service/cmd/plugin/tenant.go"
+  ],
+  [
+    "d86b1cc126197c014856f928806637490d11d055de202a7405bd2579f5c124d1",
+    "service/cmd/plugin/tenant_test.go"
   ],
   [
     "66c1133825303d4674e9445532580bb9ac9a060ac3583bd61dd46926a62e4291",

@@ -17,6 +17,7 @@ func TestBridgeDeniesUntrustedClients(t *testing.T) {
 		req := httptest.NewRequest(tc.method, "/v1/resource", nil)
 		req.Header.Set("Authorization", "Bearer "+tc.key)
 		req.Header.Set("X-Katvero-Login", "test")
+		req.Header.Set("X-Katvero-Org", "1")
 		req.Header.Set("X-Katvero-Role", tc.role)
 		req.Header.Set("X-Katvero-Path", "/../outside")
 		w := httptest.NewRecorder()

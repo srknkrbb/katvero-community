@@ -1,4 +1,4 @@
-# Katvero · Community 1.1.0-preview.6
+# Katvero · Community 1.1.0-preview.7
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -38,11 +38,19 @@ docker compose -f compose.yaml -f compose.local-ai.yaml up -d assistant katvero-
 
 The tested host is ARM64. Allow 5 GiB for inference. There is one inference slot. When it is busy, offline or exceeds 26 seconds, the workspace still displays the measured results. Hypotheses need human verification. Log matches and failed scrapes on the same instance in the same time window do not establish causation. Browser-provided counts are advisory. No commands or model-generated queries are executed.
 
+### Customer access
+
+Organization 1 is the trusted operator workspace. Never enroll customers there. Create a dedicated Grafana organization per customer and provision each account exclusively as Viewer in its own organization. Disable automatic membership in organization 1 for these identities. Do not add data sources, dashboards with shared credentials or additional plugins to customer organizations. Grafana server administrators remain trusted operators. Review memberships and sources after all SSO changes.
+
+From a trusted ephemeral administration container on the private bridge run `python3 delivery/v1/customer_org.py` with CUSTOMER_ORG set to the numeric organization ID. Mount the current Grafana admin password file at /run/secrets/admin and the read-only apiaccess volume at /run/katvero-auth. The script verifies the membership and empty data sources before configuring a distinct plugin key. Re-provision after rotating the bridge key. In Infrastructure select the customer, expand Manage customer & datacenters, enter that organization ID and save access. Clear the field to revoke access. Never recycle customer identifiers or instance labels.
+
+The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Do not onboard overlapping labels from independent networks. Sessions recheck plan access on focus and every 15 seconds.
+
 ### Infrastructure
 
 Select Customer → Datacenter → Rack → Device → VM → Service. Physical devices can also host services directly. Older racks appear under Unassigned until an admin names the datacenter. Services are comma-separated. Select a device, VM or service and link an observed Grafana instance. Each instance may be linked once across the register. Unlink before moving it. Use distinct instance labels across networks.
 
-Ask about scope opens Ask Katvero with the selected path and linked descendants. All seven queries constrain the instance label. A missing mapping or stale plan blocks scoped analysis. Changing selection clears the conversation. Use entire workspace explicitly to reset. The selection lasts for this page session. This is an operator filter within one Grafana organization, not a tenant authorization boundary. Inventory, discovery and other dashboards remain workspace-wide.
+Ask about scope opens Ask Katvero with the selected path and linked descendants. All seven queries constrain the instance label. A missing mapping or stale plan blocks scoped analysis. Changing selection clears the conversation. Use entire workspace explicitly to reset. The selection lasts for this page session. In organization 1 this is an operator filter. Customer access requires the separate organization setup above. Inventory, discovery and other dashboards remain workspace-wide.
 
 Admins can maintain a shared SQLite planning register with named customers, cabinets, U positions, generic front/rear diagrams and hosted VMs. Save each change before switching customers. This register does not change workspace access or connect networks. Do not store credentials here. Open Hardware catalog to register a front or rear panel. The optional public search link sends manufacturer, model and side to Google only when clicked. Obtain permission before use. Upload a cropped JPEG or PNG without identifiers, enter a public HTTPS source without query parameters or Original, credit the owner and record the license. Approval is an operator attestation. Images are re-encoded to JPEG in local SQLite. Limits are 480 KB input, 150 KB after encoding, 100 panels and 3.2 MB for the serialized catalog.
 

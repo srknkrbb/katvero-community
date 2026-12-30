@@ -431,7 +431,7 @@ services:
     - bus:/run/katvero-bus:ro
     tmpfs:
     - /tmp:uid=472,gid=472,mode=0700
-    networks: [bridge]
+    networks: [bridge, observe]
 volumes:
   cases: {}
   appconf:

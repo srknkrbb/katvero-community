@@ -3,26 +3,49 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
 
-// The single-organization deployment accepts identity only from the provisioned bridge.
+func orgKey(master string, org int64) string {
+	if org == 1 {
+		return master
+	}
+	h := hmac.New(sha256.New, []byte(master))
+	h.Write([]byte("katvero/view/" + strconv.FormatInt(org, 10)))
+	return hex.EncodeToString(h.Sum(nil))
+}
 func apiHandler(p *Plugin, key string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		login, role := r.Header.Get("X-Katvero-Login"), r.Header.Get("X-Katvero-Role")
-		if len(key) != 64 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+key)) != 1 || login == "" || len(login) > 256 ||
-			(role != "Viewer" && role != "Editor" && role != "Admin") || (r.Method != "GET" && (r.Method != "POST" || role != "Admin")) {
+		org, err := strconv.ParseInt(r.Header.Get("X-Katvero-Org"), 10, 64)
+		if err != nil || org < 1 || len(key) != 64 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+orgKey(key, org))) != 1 || login == "" || len(login) > 256 ||
+			(role != "Viewer" && role != "Editor" && role != "Admin") || org == 1 && (r.Method != "GET" && (r.Method != "POST" || role != "Admin")) {
 			w.WriteHeader(403)
 			return
 		}
 		route := r.Header.Get("X-Katvero-Path")
 		if r.URL.Path != "/v1/resource" || !strings.HasPrefix(route, "/") || strings.Contains(route, "..") || strings.Contains(route, "//") {
 			w.WriteHeader(400)
+			return
+		}
+		if org > 1 {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Content-Type", "application/json")
+			r.Header.Del("Authorization")
+			if role != "Viewer" || r.URL.RawQuery != "" {
+				w.WriteHeader(403)
+				return
+			}
+			tenantRoute(w, r, org, route, productionDir)
 			return
 		}
 		r.URL.Path = route

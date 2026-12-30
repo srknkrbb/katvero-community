@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,7 +18,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend/resource/httpadapter"
 )
 
-var resource = regexp.MustCompile(`^/?(api/office/(state|setup|connections|production|analyze|planning|panels)|organization|reviews|msp(/servers/[a-zA-Z0-9_-]+/physical)?)$`)
+var resource = regexp.MustCompile(`^/?(api/office/(state|setup|connections|production|analyze|evidence|planning|panels)|organization|reviews|msp(/servers/[a-zA-Z0-9_-]+/physical)?)$`)
 
 const pluginID = "katvero-signalbrief-app"
 
@@ -58,7 +59,7 @@ func create(_ context.Context, s backend.AppInstanceSettings) (instancemgmt.Inst
 func (b *bridge) forward(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	pc := backend.PluginConfigFromContext(r.Context())
-	if pc.OrgID != 1 || pc.User == nil || pc.User.Login == "" || (pc.User.Role != "Admin" && pc.User.Role != "Editor" && pc.User.Role != "Viewer") {
+	if pc.OrgID < 1 || pc.User == nil || pc.User.Login == "" || (pc.User.Role != "Admin" && pc.User.Role != "Editor" && pc.User.Role != "Viewer") {
 		w.WriteHeader(403)
 		return
 	}
@@ -66,7 +67,13 @@ func (b *bridge) forward(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(405)
 		return
 	}
-	if r.Method == "POST" && pc.User.Role != "Admin" {
+	route := strings.TrimPrefix(r.URL.Path, "/")
+	if pc.OrgID > 1 {
+		if pc.User.Role != "Viewer" || !(r.Method == "GET" && (route == "reviews" || route == "api/office/planning") || r.Method == "POST" && (route == "api/office/evidence" || route == "api/office/analyze")) {
+			w.WriteHeader(403)
+			return
+		}
+	} else if r.Method == "POST" && pc.User.Role != "Admin" {
 		w.WriteHeader(403)
 		return
 	}
@@ -91,6 +98,7 @@ func (b *bridge) forward(w http.ResponseWriter, r *http.Request) {
 	req.Header.Set("Authorization", "Bearer "+b.key)
 	req.Header.Set("X-Katvero-Login", pc.User.Login)
 	req.Header.Set("X-Katvero-Role", pc.User.Role)
+	req.Header.Set("X-Katvero-Org", strconv.FormatInt(pc.OrgID, 10))
 	for _, k := range []string{"Content-Type", "X-Katvero-Setup"} {
 		if v := r.Header.Get(k); v != "" {
 			req.Header.Set(k, v)

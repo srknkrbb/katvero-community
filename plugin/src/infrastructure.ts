@@ -14,7 +14,7 @@ export type Rack = { Name: string; Height: number; Devices: Device[] };
 export type DC = { Name: string; Racks: Rack[] };
 export type Plan = {
   Revision: number;
-  Customers: { Name: string; Datacenters: DC[] }[];
+  Customers: { GrafanaOrg?: number; Name: string; Datacenters: DC[] }[];
 };
 export type Location = {
   ci: number;

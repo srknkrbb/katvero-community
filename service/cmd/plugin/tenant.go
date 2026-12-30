@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"math"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+func customerTargets(c planningCustomer) map[string]bool {
+	targets := map[string]bool{}
+	for _, dc := range c.Datacenters {
+		for _, rack := range dc.Racks {
+			for _, d := range rack.Devices {
+				for _, b := range d.Bindings {
+					targets[b.Instance] = true
+				}
+			}
+		}
+	}
+	return targets
+}
+func readTenant(dir string, org int64) (capacityPlan, bool) {
+	var p capacityPlan
+	if org < 2 {
+		return p, false
+	}
+	db, e := openJournal(dir)
+	if e != nil {
+		return p, false
+	}
+	defer db.Close()
+	var data string
+	if db.QueryRow("SELECT rev,body FROM cabinet_plan WHERE id=1").Scan(&p.Revision, &data) != nil || json.Unmarshal([]byte(data), &p.Customers) != nil {
+		return capacityPlan{}, false
+	}
+	migratePlan(&p)
+	if !validPlan(p) {
+		return capacityPlan{}, false
+	}
+	for _, c := range p.Customers {
+		if c.GrafanaOrg == org {
+			c.GrafanaOrg = 0
+			p.Customers = []planningCustomer{c}
+			return p, true
+		}
+	}
+	return capacityPlan{}, false
+}
+
+type evidenceRequest struct {
+	Revision  int
+	Minutes   int
+	Instances []string
+}
+
+func (q evidenceRequest) allowed(p capacityPlan) bool {
+	if q.Revision != p.Revision || len(q.Instances) == 0 || len(q.Instances) > 128 || len(p.Customers) != 1 || (q.Minutes != 15 && q.Minutes != 60 && q.Minutes != 360 && q.Minutes != 1440) {
+		return false
+	}
+	all := customerTargets(p.Customers[0])
+	for _, id := range q.Instances {
+		if !all[id] || !instanceLabel.MatchString(id) {
+			return false
+		}
+		delete(all, id)
+	}
+	return true
+}
+func tenantRoute(w http.ResponseWriter, r *http.Request, org int64, route, dir string) {
+	p, ok := readTenant(dir, org)
+	if !ok {
+		w.WriteHeader(403)
+		return
+	}
+	if r.Method == "GET" {
+		switch route {
+		case "/reviews":
+			json.NewEncoder(w).Encode(map[string]any{"role": "Viewer", "reviews": []string{}, "msp": true, "inventoryOnly": true, "tenantPlan": p})
+			return
+		case "/api/office/planning":
+			json.NewEncoder(w).Encode(p)
+			return
+		}
+	}
+	if r.Method == "POST" && route == "/api/office/evidence" {
+		var q evidenceRequest
+		if !decodeInput(w, r, &q, 32768) || !q.allowed(p) {
+			w.WriteHeader(403)
+			return
+		}
+		result := tenantSnapshot(r.Context(), q)
+		if current, ok := readTenant(dir, org); !ok || current.Revision != p.Revision {
+			w.WriteHeader(403)
+			return
+		}
+		json.NewEncoder(w).Encode(result)
+		return
+	}
+	// This endpoint has no data access, tools or conversation memory.
+	if r.Method == "POST" && route == "/api/office/analyze" {
+		serveAnalysis(w, r)
+		return
+	}
+	w.WriteHeader(403)
+}
+
+type tenantRow struct {
+	Name  string  `json:"name"`
+	Value float64 `json:"value"`
+	At    int64   `json:"at"`
+}
+
+var evidenceClient = &http.Client{Timeout: 8 * time.Second, Transport: &http.Transport{MaxIdleConnsPerHost: 8, IdleConnTimeout: 30 * time.Second}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+func fetchCounts(ctx context.Context, loki bool, expr string, at int64, allowed map[string]bool) []tenantRow {
+	endpoint := "http://metrics:8428/api/v1/query"
+	if loki {
+		endpoint = "http://logs:3100/loki/api/v1/query"
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil)
+	if err != nil {
+		return nil
+	}
+	req.URL.RawQuery = url.Values{"query": {expr}, "time": {strconv.FormatInt(at, 10)}}.Encode()
+	resp, err := evidenceClient.Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil
+	}
+	var data struct {
+		Status string
+		Data   struct {
+			ResultType string
+			Result     []struct {
+				Metric struct{ Instance string }
+				Value  []json.RawMessage
+			}
+		}
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&data) != nil || data.Status != "success" || data.Data.ResultType != "vector" {
+		return nil
+	}
+	rows := []tenantRow{}
+	for _, v := range data.Data.Result {
+		if !allowed[v.Metric.Instance] || len(v.Value) != 2 {
+			continue
+		}
+		var s string
+		if json.Unmarshal(v.Value[1], &s) != nil {
+			return nil
+		}
+		n, err := strconv.ParseFloat(s, 64)
+		if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
+			return nil
+		}
+		rows = append(rows, tenantRow{v.Metric.Instance, n, at})
+	}
+	return rows
+}
+func tenantSnapshot(ctx context.Context, q evidenceRequest) map[string]any {
+	at := time.Now().Unix()
+	out := map[string]any{"minutes": q.Minutes, "time": at * 1000, "instances": q.Instances}
+	allowed := map[string]bool{}
+	parts := []string{}
+	for _, id := range q.Instances {
+		allowed[id] = true
+		parts = append(parts, regexp.QuoteMeta(id))
+	}
+	sel := "instance=~" + strconv.Quote(strings.Join(parts, "|"))
+	window := "[" + strconv.Itoa(q.Minutes) + "m]"
+	up := "up{" + sel + "}"
+	queries := map[string]string{"up": up, "failures": "min_over_time(" + up + window + ")", "alerts": `ALERTS{alertstate="firing",` + sel + "}"}
+	for k, pat := range map[string]string{"logs": "", "refused": "connection refused|econnrefused", "timeouts": "timeout|timed out", "errors": "error|failed|failure|fatal|scrape down|timeout|timed out|connection refused|econnrefused"} {
+		filter := ""
+		if pat != "" {
+			filter = " |~ " + strconv.Quote("(?i)"+pat)
+		}
+		queries[k] = `sum by (instance) (count_over_time({job="katvero",` + sel + "}" + filter + " " + window + "))"
+	}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for key, expr := range queries {
+		wg.Add(1)
+		go func(k, s string) {
+			defer wg.Done()
+			rows := fetchCounts(ctx, k != "up" && k != "failures" && k != "alerts", s, at, allowed)
+			mu.Lock()
+			out[k] = rows
+			mu.Unlock()
+		}(key, expr)
+	}
+	wg.Wait()
+	return out
+}

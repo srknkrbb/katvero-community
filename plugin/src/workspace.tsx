@@ -1,3 +1,5 @@
+import { CustomerView, customerEvidence } from "./customer";
+import { tree, Plan } from "./infrastructure";
 import { Focus } from "./infrastructure";
 import { treeStyle } from "./tree";
 import { officeAPI } from "./assistant";
@@ -182,12 +184,14 @@ function Answer({ turn }: { turn: Turn }) {
 }
 
 export function Workspace({
+  tenant,
   tab,
   go,
   admin,
   name,
   children,
 }: {
+  tenant?: Plan;
   tab: string;
   go: Go;
   admin: boolean;
@@ -200,7 +204,9 @@ export function Workspace({
   const [draft, edit] = React.useState("");
   const [busy, wait] = React.useState(false);
   const [mobile, toggle] = React.useState(false);
-  const [focus, setFocus] = React.useState<Focus>();
+  const [focus, setFocus] = React.useState<Focus | undefined>(() =>
+    tenant ? tree(tenant)[0].focus : undefined,
+  );
   const [blocked, block] = React.useState("");
   const epoch = React.useRef(0);
   const choose = React.useCallback((next?: Focus) => {
@@ -216,11 +222,37 @@ export function Workspace({
   const [refresh, reload] = React.useState(0);
   const input = React.useRef<HTMLInputElement>(null);
   const bottom = React.useRef<HTMLDivElement>(null);
-  const visible = nav.filter(([, id]) => admin || !restricted.includes(id));
+  const visible = nav.filter(([, id]) =>
+    tenant
+      ? ["chat", "planning"].includes(id)
+      : admin || !restricted.includes(id),
+  );
+  const [denied, deny] = React.useState(false);
+  React.useEffect(() => {
+    if (!tenant) return;
+    let alive = true;
+    const check = async () => {
+      try {
+        const r = await fetch(officeAPI + "planning", { cache: "no-store" });
+        if (!r.ok || (await r.json()).Revision !== tenant.Revision)
+          throw Error();
+      } catch {
+        if (alive) deny(true);
+      }
+    };
+    const id = setInterval(check, 15000);
+    window.addEventListener("focus", check);
+    return () => {
+      alive = false;
+      clearInterval(id);
+      window.removeEventListener("focus", check);
+    };
+  }, [tenant]);
+
   const selected = visible.find(([, id]) => id === tab);
   const overview = tab === "overview",
     chat = tab === "chat";
-  const active = overview || chat;
+  const active = !denied && (overview || chat);
   React.useEffect(() => {
     if (!active || (focus && !focus.targets.length)) return;
     let stopped = false,
@@ -236,9 +268,16 @@ export function Workspace({
         }
         return;
       }
-      const snap = await collect(minutes, focus?.targets);
-      if (!stopped) set(snap);
-      loading = false;
+      try {
+        const snap = tenant
+          ? await customerEvidence(focus, minutes)
+          : await collect(minutes, focus?.targets);
+        if (!stopped) set(snap);
+      } catch {
+        if (!stopped) deny(true);
+      } finally {
+        loading = false;
+      }
     };
     void poll();
     const id = setInterval(poll, 60000);
@@ -248,7 +287,7 @@ export function Workspace({
       clearInterval(id);
       document.removeEventListener("visibilitychange", poll);
     };
-  }, [active, minutes, refresh, focus]);
+  }, [active, minutes, refresh, focus, tenant]);
   React.useEffect(() => {
     if (chat) {
       bottom.current?.scrollIntoView({ block: "nearest" });
@@ -295,7 +334,9 @@ export function Workspace({
           block("Scope changed or unavailable. Reselect in Infrastructure.");
         return;
       }
-      const result = await collect(ctx.minutes, focus?.targets);
+      const result = tenant
+        ? await customerEvidence(focus, ctx.minutes)
+        : await collect(ctx.minutes, focus?.targets);
       if (epoch.current !== turnEpoch) return;
       if (
         focus &&
@@ -307,7 +348,7 @@ export function Workspace({
         return;
       }
       const ai =
-        admin && ctx.intent !== "help"
+        (admin || tenant) && ctx.intent !== "help"
           ? await analyze(text, result, ctx)
           : undefined;
       if (epoch.current !== turnEpoch) return;
@@ -319,10 +360,19 @@ export function Workspace({
       if (epoch.current !== turnEpoch) return;
       remember((prev) => [...prev.slice(-11), { text, ctx, result, ai }]);
       if (ctx.intent !== "help") set(result);
+    } catch {
+      if (tenant) deny(true);
+      else block("Evidence unavailable.");
     } finally {
       wait(false);
     }
   }
+  if (denied)
+    return (
+      <p role="alert">
+        Access or evidence changed. Reload to verify your workspace.
+      </p>
+    );
   const up = snap?.up;
   const good = up?.filter((row) => row.value === 1).length;
   const logs = snap?.logs;
@@ -498,8 +548,11 @@ export function Workspace({
               {focus.level} · {focus.targets.length} linked
             </span>
             <button onClick={() => navigate("planning")}>Change scope</button>
-            <button disabled={busy} onClick={() => choose(undefined)}>
-              Use entire workspace
+            <button
+              disabled={busy}
+              onClick={() => choose(tenant ? tree(tenant)[0].focus : undefined)}
+            >
+              {tenant ? "All customer targets" : "Use entire workspace"}
             </button>
           </div>
         )}
@@ -512,7 +565,20 @@ export function Workspace({
         {!selected ? (
           <p>This page is unavailable for your role.</p>
         ) : tab === "planning" ? (
-          <Planner focus={focus} choose={choose} ask={() => navigate("chat")} />
+          tenant ? (
+            <CustomerView
+              plan={tenant}
+              focus={focus}
+              select={choose}
+              ask={() => navigate("chat")}
+            />
+          ) : (
+            <Planner
+              focus={focus}
+              choose={choose}
+              ask={() => navigate("chat")}
+            />
+          )
         ) : active ? (
           <div className="kwbody">
             {overview && (

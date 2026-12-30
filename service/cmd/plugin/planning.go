@@ -25,6 +25,7 @@ type datacenter struct {
 	Racks []cabinet
 }
 type planningCustomer struct {
+	GrafanaOrg  int64 `json:",omitempty"`
 	Datacenters []datacenter
 	Name        string
 	Racks       []cabinet `json:",omitempty"`
@@ -49,8 +50,15 @@ func validPlan(p capacityPlan) bool {
 		set[k] = true
 		return true
 	}
+	orgs := map[int64]bool{}
 	targets := map[string]bool{}
 	for _, c := range p.Customers {
+		if c.GrafanaOrg != 0 {
+			if c.GrafanaOrg < 2 || c.GrafanaOrg > 2147483647 || orgs[c.GrafanaOrg] {
+				return false
+			}
+			orgs[c.GrafanaOrg] = true
+		}
 		if !unique(names, c.Name) || c.Racks != nil || c.Datacenters == nil || len(c.Datacenters) > 100 {
 			return false
 		}
@@ -147,13 +155,43 @@ func servePlanning(w http.ResponseWriter, r *http.Request, dir string) {
 			return
 		}
 		data, _ := json.Marshal(p.Customers)
-		res, e := db.Exec("UPDATE cabinet_plan SET rev=rev+1,body=? WHERE id=1 AND rev=?", string(data), p.Revision)
+		tx, e := db.Begin()
+		if e != nil {
+			w.WriteHeader(500)
+			return
+		}
+		defer tx.Rollback()
+		if _, e = tx.Exec("CREATE TABLE IF NOT EXISTS target_owners(instance TEXT PRIMARY KEY,org INTEGER NOT NULL)"); e != nil {
+			w.WriteHeader(500)
+			return
+		}
+		for _, c := range p.Customers {
+			if c.GrafanaOrg == 0 {
+				continue
+			}
+			for target := range customerTargets(c) {
+				if _, e = tx.Exec("INSERT OR IGNORE INTO target_owners(instance,org) VALUES(?,?)", target, c.GrafanaOrg); e != nil {
+					w.WriteHeader(500)
+					return
+				}
+				var owner int64
+				if tx.QueryRow("SELECT org FROM target_owners WHERE instance=?", target).Scan(&owner) != nil || owner != c.GrafanaOrg {
+					w.WriteHeader(409)
+					return
+				}
+			}
+		}
+		res, e := tx.Exec("UPDATE cabinet_plan SET rev=rev+1,body=? WHERE id=1 AND rev=?", string(data), p.Revision)
 		if e != nil {
 			w.WriteHeader(500)
 			return
 		}
 		if n, _ := res.RowsAffected(); n != 1 {
 			w.WriteHeader(409)
+			return
+		}
+		if tx.Commit() != nil {
+			w.WriteHeader(500)
 			return
 		}
 		p.Revision++

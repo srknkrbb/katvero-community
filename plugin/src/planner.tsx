@@ -97,7 +97,7 @@ export function Planner({
       if (!res.ok) {
         show(
           res.status === 409
-            ? "Plan changed elsewhere. Reload before editing."
+            ? "Plan changed or target reserved for another organization. Reload and check ownership."
             : "Check names, host, U positions and bindings. Unlink a service before renaming or removing it.",
         );
         return;
@@ -135,6 +135,10 @@ export function Planner({
     if (action === "customer") {
       list.push({ Name, Datacenters: [] });
       void save(p, () => select(list.length - 1));
+    }
+    if (action === "organization") {
+      list[ci].GrafanaOrg = Number(value("organization"));
+      void save(p, () => select(ci));
     }
     if (action === "rename") {
       list[ci].Name = Name;
@@ -264,6 +268,26 @@ export function Planner({
             {c && (
               <details open={!site}>
                 <summary>Manage customer & datacenters</summary>
+                <form onSubmit={form}>
+                  <input type="hidden" name="action" value="organization" />
+                  <label>
+                    Customer Grafana org{" "}
+                    <input
+                      type="number"
+                      name="organization"
+                      min={2}
+                      max={2147483647}
+                      placeholder="None"
+                      defaultValue={c.GrafanaOrg || ""}
+                    />
+                  </label>
+                  <button>Save access</button>
+                  <small>
+                    Use a dedicated, provisioned Viewer organization without
+                    data sources. Clear the field to revoke. Targets stay
+                    reserved for the original organization.
+                  </small>
+                </form>
                 <form onSubmit={form}>
                   <input type="hidden" name="action" value="rename" />
                   <input
