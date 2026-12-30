@@ -1,4 +1,4 @@
-# Katvero · Community 1.5.1
+# Katvero · Community 1.6.0
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -46,7 +46,7 @@ From a trusted ephemeral administration container on the private bridge run `pyt
 
 The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Use the certificate-bound Collector below for overlapping private addresses. Never bind an unqualified shared endpoint as a local target. Sessions recheck plan access on focus and every 15 seconds.
 
-### Katvero Collector · 1.5.1
+### Katvero Collector · 1.6.0
 
 **Managed enrollment**
 
@@ -95,7 +95,7 @@ The pinned Grafana 13.4.1 image supplies React 19.2.8. Build with the matching R
 
 The login page offers the reviewed Katvero source archive at /source.zip. Only files pinned in source-index.json are included. A mismatch stops preparation. Never add local configuration or secrets to the index. For the derived OpenBao build see build-bao.sh. This source preview contains no third-party service binaries.
 
-## Customer operations in 1.5.1
+## Customer operations in 1.6.0
 
 As a workspace administrator, open **Assets → Customers**, create or open a customer, and use the sidebar picker to switch. The selection is local to this browser tab. Grafana organization access is provisioned separately. A workspace administrator retains administrative access to all customers. Switching clears the current conversation and focus. Return to the workspace for global settings.
 
@@ -104,7 +104,7 @@ As a workspace administrator, open **Assets → Customers**, create or open a cu
 3. Under **Discovery**, run a check or schedule it every 15, 60 or 360 minutes. The API checks for due work once per minute. Discovery matches registered endpoints against the plan and checks the last 90 seconds of VictoriaMetrics up samples. No sample is distinct from down. This is passive inventory reconciliation. Unknown hosts are not probed. Link confirmed targets to inventory explicitly.
 4. Use **Ask Katvero** or **Inventory** within the selected scope. Customer Alerts depends on matching ALERTS series. Grafana-managed rules may not publish these series. Use the workspace Alerts page for the authoritative Grafana rule list.
 
-### Operations in 1.5.1
+### Operations in 1.6.0
 
 Select a customer and a linked target as an operator administrator. Grafana objects live in the operator organization. Do not grant customers access to it. Changing a customer name or moving a target changes the scope. Review and pause old rules before reassignment. Grafana objects are not automatically deleted.
 
@@ -120,3 +120,25 @@ New rules default to the Katvero AI webhook. Provisioning uses a separate derive
 Set KATVERO_REVIEW_ORIGIN to an approved HTTPS origin for email links. Links open an authenticated review, never run a task on GET. Run Ansible check verifies fresh availability and recent error evidence on localhost. No AI text becomes executable code. No remote repairs are exposed.
 
 Cloud is off by default. For a dedicated Grafana customer organization, a vault agent may render a read-only org-N.json for uid 472 in KATVERO_PROVIDER_DIR. Fields are Customer (exact name), Endpoint (HTTPS chat completions URL), Model and Key. Use compose.cloud.yaml only with restricted provider egress. Never commit these files. Emergency review in chat and the operator inbox asks for separate consent for each external request. The preview shows the destination, model, question or prior recommendation and aggregate counts. No raw logs, credentials or history are attached. The one-use grant expires after 120 seconds. Customer viewers can only use their own configured organization. Background notifications never switch to cloud.
+
+## 1.6.0 · Approved interventions in the local lab
+
+The optional compose.remediation-lab.yaml overlay adds a networkless Ansible worker with a loopback HTTP fixture, private Unix socket and persistent SQLite journal. It is off in the base deployment. No monitored host or production configuration is modified. Include the overlay on the same Compose project as the API and local model.
+
+```sh
+docker compose -f compose.yaml -f compose.local-ai.yaml -f compose.remediation-lab.yaml up -d --build
+```
+
+1. As an authorized workspace administrator, select a customer, **Ansible**, a linked target and an analyzed case. If necessary use **Refresh cases**. Only the latest 12 inbox entries for the target appear.
+2. **Ask local AI to select** maps the case advice to an exercise or declines to match. The operator chooses a reviewed action. Free text never becomes a command.
+3. Choose a standard run or inject an HTTP 503 during the post-check. **Simulate intervention** runs Ansible in check mode and verifies that the original state did not change.
+4. Review the isolated impact, health criterion and playbook digest. Reject or explicitly approve, then apply separately. This is single-operator approval. The actor, case, plan revision, run and build must match. Each review step expires after 15 minutes.
+5. Read the timeline. A failed health check restores the initial disabled setting and verifies the baseline response. Successful changes remain until manual restoration. A restored fault is intentionally unhealthy. The journal survives container replacement. Interrupted writes are recovered at startup. Failed recovery blocks further changes for the case until retried.
+
+The five fixture actions restore the health route, metrics endpoint, access logging, upload size limit or JSON response type. The chosen exercise validates mechanics only. It does not diagnose or repair the original device. A deployment without this overlay keeps diagnostics and policy staging.
+
+Run the disposable acceptance suite after building the rehearsal image.
+
+```sh
+docker run --rm --network none --read-only --user 472:472 --cap-drop ALL --tmpfs /tmp --tmpfs /lab:uid=472,gid=472,mode=0700 --tmpfs /pipe:uid=472,gid=472,mode=0700 -i katvero-preview/rehearsal:1.6.0 python -IB - <delivery/v1/test_rehearsal.py
+```

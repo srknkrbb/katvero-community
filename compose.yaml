@@ -1,7 +1,7 @@
 name: katvero-community-preview
 services:
   init:
-    image: katvero-preview/init:1.5.1
+    image: katvero-preview/init:1.6.0
     network_mode: none
     cap_drop:
     - ALL
@@ -55,7 +55,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    image: katvero-preview/cert-init:1.5.1
+    image: katvero-preview/cert-init:1.6.0
     build:
       context: ./delivery/v1
       target: cert-init
@@ -79,7 +79,7 @@ services:
     depends_on:
       cert-init:
         condition: service_completed_successfully
-    image: katvero-preview/vault:1.5.1
+    image: katvero-preview/vault:1.6.0
     entrypoint:
     - /bin/bao
     - server
@@ -105,7 +105,7 @@ services:
     - ALL
     depends_on:
     - vault
-    image: katvero-preview/vault-init:1.5.1
+    image: katvero-preview/vault-init:1.6.0
     read_only: true
     volumes:
     - identity:/identity
@@ -130,7 +130,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    image: katvero-preview/ansible:1.5.1
+    image: katvero-preview/ansible:1.6.0
     build:
       context: ./delivery/v1
       target: ansible
@@ -158,7 +158,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    image: katvero-preview/gateway:1.5.1
+    image: katvero-preview/gateway:1.6.0
     ports:
     - 127.0.0.1:18976:8080
     read_only: true
@@ -185,7 +185,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    image: katvero-preview/enrollment:1.5.1
+    image: katvero-preview/enrollment:1.6.0
     read_only: true
     volumes:
     - firstmem:/first
@@ -210,7 +210,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    image: katvero-preview/metrics:1.5.1
+    image: katvero-preview/metrics:1.6.0
     volumes:
     - metrics:/storage
     - targets:/targets:ro
@@ -238,7 +238,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    image: katvero-preview/logs:1.5.1
+    image: katvero-preview/logs:1.6.0
     volumes:
     - logs:/loki
     command:
@@ -258,7 +258,7 @@ services:
     - ALL
     depends_on:
     - vault-init
-    image: katvero-preview/setup:1.5.1
+    image: katvero-preview/setup:1.6.0
     read_only: true
     environment:
       KATVERO_VAULT_STATE: '1'
@@ -295,7 +295,7 @@ services:
     - observe
     mem_limit: 192m
   receiver:
-    image: katvero-preview/receiver:1.5.1
+    image: katvero-preview/receiver:1.6.0
     build: {context: ./delivery/v1, target: receiver}
     pull_policy: build
     user: 472:472
@@ -316,7 +316,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    image: katvero-preview/publisher:1.5.1
+    image: katvero-preview/publisher:1.6.0
     read_only: true
     environment:
       KATVERO_VAULT_STATE: '1'
@@ -349,7 +349,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    image: katvero-preview/mailer:1.5.1
+    image: katvero-preview/mailer:1.6.0
     read_only: true
     volumes:
     - mailmem:/mail:ro
@@ -375,7 +375,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    image: katvero-preview/grafana:1.5.1
+    image: katvero-preview/grafana:1.6.0
     environment:
       GF_SECURITY_ALLOW_EMBEDDING: 'true'
       GF_AUTH_LOGIN_COOKIE_NAME: katvero_session
@@ -415,7 +415,7 @@ services:
     - observe
     - bridge
   katvero-api:
-    image: katvero-preview/api:1.5.1
+    image: katvero-preview/api:1.6.0
     build:
       context: ./delivery/v1
       target: api

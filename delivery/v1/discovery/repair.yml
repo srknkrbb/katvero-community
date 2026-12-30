@@ -1,0 +1,16 @@
+- name: Restore a reviewed setting on the isolated HTTP fixture
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Refuse unknown destinations
+      ansible.builtin.assert:
+        that:
+          - reference is match('^[a-f0-9]{64}$')
+          - setting in ['route', 'metrics', 'logging', 'capacity', 'content']
+          - value in ['enabled','disabled']
+    - name: Replace only the chosen policy file atomically
+      ansible.builtin.copy:
+        content: "{{ value }}"
+        dest: "/lab/{{ reference }}/{{ setting }}"
+        mode: '0600'

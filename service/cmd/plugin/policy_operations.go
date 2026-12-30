@@ -12,6 +12,7 @@ import (
 )
 
 type profileOp struct {
+	Repair                                     *rehearsalQuery
 	Customer, Target, Profile, Action, Version string
 	Revision                                   int
 }
@@ -20,6 +21,7 @@ type receipt struct {
 	At                                      int64
 }
 type engine struct {
+	Rehearsal             bool
 	Inbox                 []inboxEntry
 	Core, Version, Status string
 	Collections           []string
@@ -50,15 +52,8 @@ var workerGate = make(chan bool, 1)
 
 func serveOperations(w http.ResponseWriter, r *http.Request, dir, actor string) {
 	var q profileOp
-	if r.Method != "POST" || !decodeInput(w, r, &q, 4096) || (q.Action != "resolve" && q.Action != "list" && q.Action != "simulate" && q.Action != "stage" && q.Action != "diagnose") {
+	if r.Method != "POST" || !decodeInput(w, r, &q, 4096) || (q.Action != "repair" && q.Action != "resolve" && q.Action != "list" && q.Action != "simulate" && q.Action != "stage" && q.Action != "diagnose") {
 		w.WriteHeader(400)
-		return
-	}
-	select {
-	case workerGate <- true:
-		defer func() { <-workerGate }()
-	default:
-		w.WriteHeader(429)
 		return
 	}
 	p, ok := loadDiscoveryPlan(dir)
@@ -73,6 +68,17 @@ func serveOperations(w http.ResponseWriter, r *http.Request, dir, actor string) 
 	key := q.scope(p)
 	if key == "" {
 		w.WriteHeader(403)
+		return
+	}
+	if q.Action == "repair" {
+		serveRehearsal(w, r, q, key, actor)
+		return
+	}
+	select {
+	case workerGate <- true:
+		defer func() { <-workerGate }()
+	default:
+		w.WriteHeader(429)
 		return
 	}
 	db, e := openJournal(dir)
@@ -153,6 +159,7 @@ func serveOperations(w http.ResponseWriter, r *http.Request, dir, actor string) 
 		}
 		out.History = append(out.History, v)
 	}
+	out.Rehearsal = rehearsalEnabled()
 	out.Scope = key
 	out.Inbox = listInbox(key)
 	json.NewEncoder(w).Encode(out)

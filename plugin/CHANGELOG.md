@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.0
+Optional isolated intervention catalog, local AI exercise selection, check mode, explicit approval, health-gated application and verified restoration with a persistent case timeline.
+
 ## 1.5.1
 Local-first Grafana webhook, durable operator notifications, authenticated diagnostic review and optional per-request cloud consent. Short dashboard tags for Grafana compatibility.
 

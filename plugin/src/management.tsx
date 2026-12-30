@@ -1,3 +1,4 @@
+import { Repairs } from "./repairs";
 import { secondOpinion } from "./cloud";
 // SPDX-License-Identifier: AGPL-3.0-only
 import * as React from "react";
@@ -14,6 +15,7 @@ import {
   vm,
 } from "./policy";
 type Worker = {
+  Rehearsal?: boolean;
   Inbox?: {
     ID: string;
     Tip: string;
@@ -359,6 +361,9 @@ function Target({
   }, []);
   return (
     <>
+      {tab === "ansible" && worker?.Rehearsal && (
+        <Repairs identity={identity} cases={worker.Inbox || []} />
+      )}
       {message && (
         <div className="kwcard" role="status">
           {message}

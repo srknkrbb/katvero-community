@@ -7,12 +7,12 @@ RUN pip install --no-cache-dir --only-binary=:all: cryptography==51.0.1 cffi==2.
 FROM runtime AS init
 COPY --chmod=0755 bootstrap.py manage.py connectors.py images.json loki.yaml /app/
 COPY --chmod=0755 bundle/plugin.zip bundle/digest /app/bundle/
-LABEL org.opencontainers.image.title="katvero-init" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-init" org.opencontainers.image.version="1.6.0"
 
 FROM crypto AS cert-init
 COPY --chmod=0755 discovery/provision.py discovery/secrets_store.py /app/
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-cert-init" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-cert-init" org.opencontainers.image.version="1.6.0"
 
 FROM scratch AS vault
 ARG TARGETARCH
@@ -27,7 +27,7 @@ ENTRYPOINT ["/bin/bao"]
 FROM runtime AS vault-init
 COPY --chmod=0755 discovery/provision.py discovery/secrets_store.py /app/
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-vault-init" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-vault-init" org.opencontainers.image.version="1.6.0"
 
 FROM crypto AS ansible
 RUN pip install --no-cache-dir --only-binary=:all: ansible-core==2.20.12 Jinja2==3.1.6 MarkupSafe==3.0.4 packaging==26.4 PyYAML==6.0.5 resolvelib==1.2.1
@@ -37,7 +37,7 @@ COPY discovery/collections/ /opt/collections/
 ENV ANSIBLE_COLLECTIONS_PATH=/opt/ansible
 RUN --network=none cd /opt/collections && python -I install.py
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-ansible" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-ansible" org.opencontainers.image.version="1.6.0"
 
 FROM nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS gateway
 RUN apk upgrade --no-cache
@@ -45,18 +45,18 @@ COPY --chmod=0755 gateway.conf /etc/nginx/nginx.conf
 COPY --chmod=0755 login.html /web/login.html
 COPY --chmod=0644 bundle/source.zip /web/source.zip
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-gateway" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-gateway" org.opencontainers.image.version="1.6.0"
 
 FROM runtime AS enrollment
 COPY --chmod=0755 first_run.py /app/
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-enrollment" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-enrollment" org.opencontainers.image.version="1.6.0"
 
 FROM victoriametrics/victoria-metrics@sha256:96d3d5b7f49e031b9fab57f4972ac792486fa0efa562bcc3b3113dffb6e1ea14 AS metrics
 USER 0
 RUN apk upgrade --no-cache
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-metrics" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-metrics" org.opencontainers.image.version="1.6.0"
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS loki-builder
 ADD --checksum=sha256:f4aba5fa2867d60e77f08b0d9e7d65bfae79502bb85c8b56aa22206b2d3cc3d8 https://codeload.github.com/grafana/loki/tar.gz/refs/tags/v3.7.11 /loki.tgz
@@ -76,23 +76,23 @@ COPY --from=loki-builder /src/LICENSE /LICENSE
 ENTRYPOINT ["/usr/bin/loki"]
 COPY --chmod=0755 loki.yaml /etc/loki/katvero.yaml
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-logs" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-logs" org.opencontainers.image.version="1.6.0"
 
 FROM runtime AS setup
 COPY --chmod=0755 control.py connectors.py /app/
 COPY --chmod=0755 discovery/__init__.py discovery/catalog.py discovery/secrets_store.py /app/discovery/
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-setup" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-setup" org.opencontainers.image.version="1.6.0"
 
 FROM runtime AS collector
 COPY --chmod=0755 collector.py connectors.py /app/
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-collector" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-collector" org.opencontainers.image.version="1.6.0"
 
 FROM runtime AS mailer
 COPY --chmod=0755 connectors.py /app/
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-mailer" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-mailer" org.opencontainers.image.version="1.6.0"
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS prom-source
 ADD --checksum=sha256:dd423923f7b1ea63f24dd02742cd3d459a9b255b6bdb1b6d5085d141aef96476 https://codeload.github.com/grafana/grafana-prometheus-datasource/tar.gz/refs/tags/v13.3.2 /src.tgz
@@ -124,17 +124,24 @@ COPY --from=prom-go /out/ /usr/share/grafana/data/plugins-bundled/prometheus/
 COPY --from=prom-source /src/LICENSE /usr/share/grafana/data/plugins-bundled/prometheus/LICENSE
 COPY --chmod=0755 grafana-start.sh /katvero-start.sh
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-grafana" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-grafana" org.opencontainers.image.version="1.6.0"
 
 FROM runtime AS receiver
 COPY --chmod=0755 discovery/receiver.py /app/receiver.py
 USER 472:472
-LABEL org.opencontainers.image.title="katvero-receiver" org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.title="katvero-receiver" org.opencontainers.image.version="1.6.0"
 
 FROM scratch AS api
-LABEL org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.version="1.6.0"
 ARG TARGETARCH
 COPY --chmod=0555 bundle/api-${TARGETARCH} /katvero-api
 COPY --chmod=0555 msp.json /run/katvero-msp.json
 USER 472:472
 ENTRYPOINT ["/katvero-api"]
+
+FROM ansible AS rehearsal
+USER root
+RUN mkdir -p /lab && chown 472:472 /lab && chmod 0700 /lab
+COPY discovery/rehearsal.py discovery/repair.yml /app/
+USER 472:472
+LABEL org.opencontainers.image.title="katvero-rehearsal" org.opencontainers.image.version="1.6.0"

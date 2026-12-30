@@ -1,6 +1,6 @@
 services:
   intake:
-    image: katvero-preview/intake:1.5.1
+    image: katvero-preview/intake:1.6.0
     build:
       context: ./delivery/edge
       target: intake

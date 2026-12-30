@@ -39,3 +39,6 @@ discovery/*
 !discovery/collections/
 !discovery/collections/**
 !discovery/diagnose.yml
+
+!discovery/rehearsal.py
+!discovery/repair.yml

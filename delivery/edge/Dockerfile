@@ -3,7 +3,7 @@ ARG TARGETARCH
 COPY identity.go /src/identity.go
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -buildvcs=false -o /identity-client /src/identity.go
 FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS base
-LABEL org.opencontainers.image.version="1.5.1"
+LABEL org.opencontainers.image.version="1.6.0"
 RUN mkdir /buffer /registry /health && chown 472:472 /buffer /registry /health
 USER 472:472
 WORKDIR /app
