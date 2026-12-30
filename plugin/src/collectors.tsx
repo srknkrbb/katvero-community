@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import * as React from "react";
+import { officeAPI } from "./assistant";
+
+type Customer = { Name: string; GrafanaOrg?: number };
+type Entry = {
+  Org: number;
+  Name: string;
+  State: string;
+  Targets: string[];
+  Health?: {
+    CPU?: number | null;
+    Seen: number;
+    Sampled: number;
+    Pending: number;
+    Dropped: number;
+    Skipped: number;
+    Events: number;
+    Source: string;
+    Legacy: boolean;
+    System?: Record<string, number>;
+  };
+};
+const stamp = (v?: number) =>
+  v ? new Date(v * 1000).toLocaleString("en-GB") : "—";
+const css = `
+.kvcollect{display:grid;gap:18px}.kvcollect .kvrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.kvcollect .kvgrid{display:grid;gap:15px;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.kvcollect .kvgrid label,.kvcollect .kvgrid div{display:grid;gap:6px;align-content:start}
+.kvcollect small{color:#a7bac9;font-size:12px}.kvcollect .kvgrid input,.kvcollect select{background:#101d2b;color:#ebf5ff;padding:10px;border:1px solid #39536a;border-radius:7px;width:100%;min-width:0}
+.kvcollect button{padding:8px 13px;border:1px solid #456078;border-radius:8px;background:#142636;color:#daedfb}
+.kvcollect button.accent{background:#59dec0;color:#08221f;border-color:transparent;font-weight:600}.kvcollect button:disabled{opacity:.5}
+.kvcollect .kwcard{display:grid;gap:16px;overflow-wrap:anywhere}.kvcollect [role=alert]{color:#ffc082}
+`;
+export function Collectors() {
+  const [list, set] = React.useState<Entry[]>([]),
+    [customers, load] = React.useState<Customer[]>([]);
+  const [issue, warn] = React.useState(""),
+    [busy, wait] = React.useState(false),
+    [form, show] = React.useState(false),
+    [confirm, ask] = React.useState("");
+  const [online, connect] = React.useState(false);
+  const seq = React.useRef(0);
+  const refresh = React.useCallback(async () => {
+    const version = ++seq.current;
+    try {
+      const [res, plan] = await Promise.all(
+        ["collectors", "planning"].map((path) =>
+          fetch(officeAPI + path, { cache: "no-store" }),
+        ),
+      );
+      if (!res.ok || !plan.ok) throw Error();
+      const items = await res.json(),
+        accounts = await plan.json();
+      if (seq.current === version) {
+        set(items);
+        load(accounts.Customers.filter((c: Customer) => c.GrafanaOrg));
+        connect(true);
+      }
+    } catch {
+      if (seq.current === version) {
+        connect(false);
+        set([]);
+      }
+    }
+  }, []);
+  React.useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 10000);
+    return () => {
+      clearInterval(timer);
+      seq.current++;
+    };
+  }, [refresh]);
+  async function save(body: object) {
+    warn("");
+    wait(true);
+    try {
+      const r = await fetch(officeAPI + "collectors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!r.ok) {
+        warn(
+          r.status === 409
+            ? "Check the customer mapping, reserved name or duplicate certificate."
+            : "Registration failed. Check the private IPv4 targets, ports and certificate fingerprint.",
+        );
+        return;
+      }
+      show(false);
+      ask("");
+      await refresh();
+    } catch {
+      warn("Could not confirm the change. Refresh before retrying.");
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="kvcollect">
+      <style>{css}</style>
+      <div className="kvrow">
+        <div>
+          <strong>Collector fleet</strong>
+          <br />
+          <small>
+            Outbound mTLS · Refreshes every 10 seconds · Offline after 90
+            seconds
+          </small>
+        </div>
+        <button
+          className="accent"
+          disabled={!online || !customers.length || busy}
+          onClick={() => {
+            show(!form);
+            warn("");
+            ask("");
+          }}
+        >
+          {form ? "Cancel" : "Register collector"}
+        </button>
+      </div>
+      {!online ? (
+        <p role="status">
+          Registry unavailable. Check the intake deployment and administrator
+          access.
+        </p>
+      ) : !customers.length ? (
+        <p>
+          Assign a customer to a Grafana organization in Infrastructure first.
+        </p>
+      ) : null}
+      {form && (
+        <form
+          className="kwcard"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            void save({
+              org: Number(f.get("org")),
+              collector: f.get("name"),
+              sha256: f.get("pin"),
+              targets: String(f.get("targets"))
+                .trim()
+                .split(/[,\s]+/),
+            });
+          }}
+        >
+          <div className="kvgrid">
+            <label>
+              Customer
+              <select required name="org" defaultValue="">
+                <option value="" disabled>
+                  Select customer
+                </option>
+                {customers.map((c) => (
+                  <option key={c.GrafanaOrg} value={c.GrafanaOrg}>
+                    {c.Name} · Org {c.GrafanaOrg}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Collector ID
+              <input
+                required
+                name="name"
+                maxLength={32}
+                pattern="[a-z][a-z0-9\-]{0,31}"
+                placeholder="branch"
+              />
+            </label>
+            <label>
+              Allowed targets
+              <input required name="targets" placeholder="192.168.1.10:8080" />
+            </label>
+          </div>
+          <label className="kvgrid">
+            Client certificate SHA-256
+            <input
+              required
+              autoComplete="off"
+              name="pin"
+              pattern="[0-9a-f]{64}"
+              maxLength={64}
+              placeholder="Verified lowercase fingerprint"
+            />
+          </label>
+          <small>
+            Verify the public certificate fingerprint independently. Never enter
+            a private key. Separate private IPv4 endpoints with commas. Names
+            and fingerprints remain reserved after revocation.
+          </small>
+          <div>
+            <button className="accent" disabled={!online || busy}>
+              Confirm registration
+            </button>
+          </div>
+        </form>
+      )}
+      {issue && <p role="alert">{issue}</p>}
+      {online && (
+        <div className="kvgrid">
+          {["Registered", "Online", "Catching up", "Offline"].map((s, i) => (
+            <div className="kwcard" key={s}>
+              <small>{s}</small>
+              <strong style={{ fontSize: 24 }}>
+                {
+                  list.filter((x) =>
+                    i ? x.State === s : x.State !== "Revoked",
+                  ).length
+                }
+              </strong>
+            </div>
+          ))}
+        </div>
+      )}
+      {list.map((x) => {
+        const id = x.Org + "/" + x.Name,
+          h = x.Health,
+          m = h?.System,
+          extended = h && !h.Legacy;
+        return (
+          <div key={id} className="kwcard">
+            <div className="kvrow">
+              <div>
+                <strong>
+                  {customers.find((c) => c.GrafanaOrg === x.Org)?.Name ||
+                    "Unmapped"}{" "}
+                  / {x.Name}
+                </strong>
+                <br />
+                <small>
+                  Org {x.Org} · {x.Targets.join(" · ")}
+                </small>
+              </div>
+              <b
+                style={{ color: x.State === "Online" ? "#59dec0" : "#ffc082" }}
+              >
+                {x.State}
+              </b>
+            </div>
+            <div className="kvgrid">
+              {Object.entries({
+                "Last accepted": stamp(h?.Seen),
+                Measured: stamp(h?.Sampled),
+                "Queue at last report": extended ? h.Pending : "—",
+                "Dropped batches": extended ? h.Dropped : "—",
+                "Application source": extended ? h.Source : "—",
+                "Events accepted": extended ? h.Events : "—",
+                "Skipped lines": extended ? h.Skipped : "—",
+                "Linux CPU busy": h?.CPU == null ? "—" : h.CPU + "%",
+                "Linux memory available": m
+                  ? Math.round(m.memory_available_bytes / 1048576) + " MiB"
+                  : "—",
+              }).map(([label, value]) => (
+                <div key={label}>
+                  <small>{label}</small>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+            </div>
+            {x.State !== "Revoked" && (
+              <div className="kvrow">
+                {confirm === id ? (
+                  <>
+                    <span>Block new submissions from {id} permanently?</span>
+                    <button onClick={() => ask("")}>Cancel</button>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void save({
+                          org: x.Org,
+                          collector: x.Name,
+                          revoked: true,
+                        })
+                      }
+                    >
+                      Confirm revocation
+                    </button>
+                  </>
+                ) : (
+                  <button disabled={busy} onClick={() => ask(id)}>
+                    Revoke access
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

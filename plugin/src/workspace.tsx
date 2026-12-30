@@ -1,3 +1,4 @@
+import { Collectors } from "./collectors";
 import { CustomerView, customerEvidence } from "./customer";
 import { tree, Plan } from "./infrastructure";
 import { Focus } from "./infrastructure";
@@ -27,6 +28,7 @@ const nav = [
   ["Operations", "ai-live", "Incidents", "bell"],
   ["Operations", "office", "Topology", "cube"],
   ["Assets", "planning", "Infrastructure", "cube"],
+  ["Assets", "collectors", "Collectors", "database"],
   ["Assets", "msp", "Inventory", "database"],
   ["Assets", "discovery", "Discovery", "search"],
   ["Assets", "topology", "Connections", "share-alt"],
@@ -42,6 +44,7 @@ const nav = [
 ] as const;
 export const screenKeys = new Set<string>(nav.map((x) => x[1]));
 const restricted = [
+  "collectors",
   "planning",
   "discovery",
   "policies",
@@ -579,7 +582,7 @@ export function Workspace({
         )}
         {!selected ? (
           <p>This page is unavailable for your role.</p>
-        ) : tab === "planning" ? (
+        ) : tab === "collectors" && admin && !tenant ? (<Collectors/>) : tab === "planning" ? (
           tenant ? (
             <CustomerView
               plan={tenant}

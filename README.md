@@ -1,4 +1,4 @@
-# Katvero · Community 1.1.0-preview.9
+# Katvero · Community 1.1.0-preview.10
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -46,22 +46,28 @@ From a trusted ephemeral administration container on the private bridge run `pyt
 
 The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Use the certificate-bound Collector below for overlapping private addresses. Never bind an unqualified shared endpoint as a local target. Sessions recheck plan access on focus and every 15 seconds.
 
-### Katvero Collector · Preview 8 and 9
+### Katvero Collector · Preview 10
 
-The optional edge service runs one outbound TCP health check per explicitly registered private IPv4 endpoint every ten seconds. It sends only the target and a bounded status over TLS 1.3 with mutual authentication. No shell, remote administration, inbound customer listener, scanning or credential attempts. A successful connection establishes port reachability only.
+Use **Assets → Collectors** as an administrator of the central organization. Each customer needs a dedicated Grafana organization mapped in Infrastructure. Customer viewers cannot read the registry or register collectors.
 
-1. Issue a server certificate with a DNS SAN matching the intake hostname and a separate client certificate per collector. Use a dedicated trust chain. Keep the CA signing key offline. Place ca.pem, cert.pem, key.pem and config.json in each separate identity directory outside the repository. Grant read access only to the service UID (472 by default). Never mount another customer's private key.
-2. At the center, configure the authorized clients. The sha256 value is the lowercase SHA-256 digest of the DER client certificate. Each (org, collector) pair and fingerprint must be unique. Use the Grafana organization IDs actually assigned. A sample intake config follows.
+1. Issue a server certificate with a DNS SAN for the intake hostname and a distinct client certificate per collector. Use a dedicated CA and keep its signing key offline. Keep ca.pem, cert.pem and key.pem outside the repository in separate identity directories readable only by the service UID (472). Never upload a private key to Grafana.
+2. Set KATVERO_INTAKE_IDENTITY to the server directory. Run `docker compose -f compose.yaml -f compose.intake.yaml up -d --build` at the center. Keep the same overlays for subsequent upgrades. The default bind is loopback. For remote private sites bind KATVERO_INTAKE_BIND only to the authorized private interface and restrict TCP 9443 to the approved clients. Use one API and one intake replica with local persistent volumes.
+3. Select **Register collector**, choose the customer, a unique lowercase ID and up to 64 authorized RFC1918 IPv4 endpoints with ports. Independently verify the SHA-256 fingerprint of the DER client certificate. Enter its 64 lowercase hex digits. Only an approved leaf certificate with a valid chain and the exact registered target set is accepted. Revoking stops subsequent requests and reserves the name and fingerprint. To replace a certificate, register a new ID and update the links. Keep registry and health volumes during upgrades. Preview 9 static config.json registrations must be re-entered in managed mode before switching senders. Use a maintenance window, as legacy senders do not buffer.
+4. At the site set KATVERO_COLLECTOR_IDENTITY to the client directory and add config.json alongside the PEM files.
 
 ```json
-{"clients":[{"org":3,"collector":"branch","sha256":"<64 lowercase hex digits>","targets":["192.168.1.10:8080"]}]}
+{"central":"https://intake.example.invalid:9443","targets":["192.168.1.10:8080"],"applicationLog":true}
 ```
 
-3. Set KATVERO_INTAKE_IDENTITY and run `docker compose -f compose.yaml -f compose.intake.yaml up -d --build intake` in the existing project. The default bind is loopback. For a separately authorized private deployment set KATVERO_INTAKE_BIND to the specific private interface and restrict TCP 9443 to your collectors. Restart intake after changing registrations or revoking a certificate.
-4. At each site configure `{"central":"https://intake.example.invalid:9443","targets":["192.168.1.10:8080"]}` with the actual private hostname. Use the same target list as its registration. Set KATVERO_COLLECTOR_IDENTITY and run `docker compose -f compose.collector.yaml up -d --build`. The agent has no published ports.
-5. Assign the customer organization in Infrastructure, then link the observed instance to a device or service. The receiver derives `kvc:<org>:<collector>:<ip>:<port>` from the authenticated identity and target allowlist. Customer queries require that identity and return only scoped series. An ambiguous short address needs an explicit scope. Missing recent samples block a fresh diagnosis after 90 seconds. Retain unique collector identifiers when replacing networks to avoid reusing history.
+5. Set KATVERO_LOG_DIRECTORY to a dedicated read-only export folder and run `docker compose -f compose.collector.yaml -f compose.application.yaml up -d --build` in a unique Compose project per site. For metrics only omit the second overlay and set applicationLog to false. The outbound collector opens no inbound port. Never share queue volumes between identities.
+6. Check the last accepted and measured timestamps. Under Infrastructure link the TCP instance to a service for Ask Katvero. The server constructs kvc:&lt;org&gt;:&lt;collector&gt;:&lt;ip&gt;:&lt;port&gt;. The system and application stream uses a separate kvc:&lt;org&gt;:&lt;collector&gt;:system identity. These measurements feed the fleet view and stores. The existing chat target remains scoped to the TCP check.
 
-The intake emits an up gauge to VictoriaMetrics and a synthetic TCP status event to Loki. It does not forward application logs or buffer observations during network loss. Store writes are independent. A failed delivery is reported and the next sample retries connectivity. Test with disposable data before any deployment.
+**Telemetry and retention**
+
+- The Linux kernel visible through /proc supplies katvero_memory_available_bytes, katvero_memory_total_bytes, katvero_cpu_busy_ticks and katvero_cpu_total_ticks. Docker Desktop reports its Linux VM. These measurements describe the collector environment. TCP checks establish port reachability on the remote targets.
+- Export one complete JSON object per line to application.jsonl, for example `{"event":"request","level":"info","status":200,"duration_ms":12}`. Accepted events are request, job, startup, shutdown and exception. Levels are debug, info, warning, error and critical. Only these fields and optional integer HTTP status and duration_ms survive. No message text or request data is copied. Invalid lines are counted. The reader starts at the beginning and reads up to 32 lines per cycle. Use append-only exports and retain files until consumed. Rotation can lose unread lines. Loki timestamps reflect collection time.
+- The SQLite FIFO commits the file position and batch together. It holds 2,160 batches (about six hours at ten seconds) and expires data just before 24 hours. Oldest overflow is discarded and reported. Protect the storage volume with host disk encryption. Successful delivery requires both VictoriaMetrics and Loki. The receiver remembers the most recent accepted timestamp per certificate. Partial writes or a crash before checkpointing can cause retries. Keep clocks synchronized.
+- The last reported queue depth is historical during outages. Offline means no accepted report for over 90 seconds. Missing log files, skipped lines and dropped batches are separate signals. No command execution, automatic remediation or application changes.
 
 ### Infrastructure
 

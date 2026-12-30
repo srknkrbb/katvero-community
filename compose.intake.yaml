@@ -1,11 +1,15 @@
 services:
   intake:
-    image: katvero-preview/intake:1.1.0-preview.9
+    image: katvero-preview/intake:1.1.0-preview.10
     build:
       context: ./delivery/edge
       target: intake
     volumes:
+      - registry:/registry:ro
+      - health:/health
       - ${KATVERO_INTAKE_IDENTITY:?Set intake identity directory}:/identity:ro
+    environment:
+      KATVERO_MANAGED: "1"
     ports:
       - "${KATVERO_INTAKE_BIND:-127.0.0.1}:9443:9443"
     networks: [edge, observe]
@@ -15,3 +19,13 @@ services:
     security_opt: [no-new-privileges:true]
     pids_limit: 96
     mem_limit: 128m
+  katvero-api:
+    depends_on:
+      intake:
+        condition: service_started
+    volumes:
+      - registry:/registry
+      - health:/health:ro
+volumes:
+  registry: {}
+  health: {}

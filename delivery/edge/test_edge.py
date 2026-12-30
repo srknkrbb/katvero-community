@@ -23,3 +23,47 @@ class Edge(unittest.TestCase):
         for value in ["example.org:80", "169.254.169.254:80","192.168.1.10:0","192.168.1.10:65536"]:
             with self.assertRaises(ValueError):
                 address(value)
+
+class Buffered(unittest.TestCase):
+    def test_atomic_cursor_and_delivery(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from buffered import open_buffer, enqueue, drain
+        from intake import batch
+        import time
+        ip = "192.168.1.10:8080"
+        with tempfile.TemporaryDirectory() as folder, patch("buffered.system",return_value=dict(
+                memory_total_bytes=4,memory_available_bytes=1,cpu_busy_ticks=7,cpu_total_ticks=9)):
+            root = Path(folder)
+            path = root/"application.jsonl"
+            path.write_text('{"event":"job","level":"info","unknown":"omitted_marker"}\ninvalid\n{"event":"job"')
+            db = open_buffer(root/"events.db")
+            rows = [dict(target=ip,state="up")]
+            enqueue(db,rows,path)
+            drain(db,lambda _:False)
+            db.close()
+            db = open_buffer(root/"events.db")
+            with path.open("a") as f:
+                f.write(',"level":"error"}\n')
+            enqueue(db,rows,path)
+            samples=[]
+            drain(db,lambda s:samples.append(s) is None)
+            self.assertEqual([s["pending"] for s in samples],[1,0])
+            self.assertEqual([s["events"][0]["level"] for s in samples],["info","error"])
+            self.assertNotIn("omitted_marker",json.dumps(samples))
+            self.assertEqual(samples[-1]["skipped"],1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM queue").fetchone()[0],0)
+            scope=("2","local",{ip})
+            metrics,logs=batch(scope,samples[0],time.time_ns())
+            self.assertIn(b"katvero_memory_total_bytes",metrics)
+            self.assertIn(b"application",logs)
+            with self.assertRaises(ValueError):
+                batch(scope,dict(samples[0],org=3),time.time_ns())
+            with self.assertRaises(ValueError):
+                batch(scope,dict(samples[0],events=[dict(event="job",level="info",body="raw")]),time.time_ns())
+            with patch("buffered.LIMIT",2):
+                for _ in range(4):
+                    enqueue(db,rows)
+            self.assertEqual(db.execute("SELECT dropped FROM stats").fetchone()[0],2)
+            db.close()

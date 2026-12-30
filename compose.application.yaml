@@ -1,0 +1,4 @@
+services:
+  katvero-collector:
+    volumes:
+      - ${KATVERO_LOG_DIRECTORY:?Mount only the application export directory}:/source:ro

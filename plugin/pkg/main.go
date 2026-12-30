@@ -18,7 +18,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend/resource/httpadapter"
 )
 
-var resource = regexp.MustCompile(`^/?(api/office/(state|setup|connections|production|analyze|evidence|planning|panels)|organization|reviews|msp(/servers/[a-zA-Z0-9_-]+/physical)?)$`)
+var resource = regexp.MustCompile(`^/?(api/office/(state|setup|connections|production|analyze|evidence|planning|collectors|panels)|organization|reviews|msp(/servers/[a-zA-Z0-9_-]+/physical)?)$`)
 
 const pluginID = "katvero-signalbrief-app"
 

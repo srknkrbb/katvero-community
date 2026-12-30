@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-preview.10
+
+- Register and revoke mTLS collectors, inspect reporting delays and delivery counters, and buffer Linux measurements and structured application events.
+
 ## 1.1.0-preview.9
 
 - Connect outbound Katvero Collectors through mutual TLS and scope Ask Katvero to isolated endpoints.

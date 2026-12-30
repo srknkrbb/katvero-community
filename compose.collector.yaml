@@ -1,10 +1,11 @@
 services:
   katvero-collector:
-    image: katvero-preview/collector:1.1.0-preview.9
+    image: katvero-preview/collector:1.1.0-preview.10
     build:
       context: ./delivery/edge
       target: edge
     volumes:
+      - buffer:/buffer
       - ${KATVERO_COLLECTOR_IDENTITY:?Set collector identity directory}:/identity:ro
     restart: unless-stopped
     read_only: true
@@ -12,3 +13,5 @@ services:
     security_opt: [no-new-privileges:true]
     pids_limit: 32
     mem_limit: 96m
+volumes:
+  buffer: {}

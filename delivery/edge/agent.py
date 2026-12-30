@@ -3,6 +3,8 @@
 import http.client
 import json
 import socket
+from pathlib import Path
+from buffered import drain, enqueue, open_buffer
 import time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
@@ -34,18 +36,29 @@ def run():
     for target in targets:
         address(target)
     ctx = tls()
+    db = open_buffer("/buffer/events.db")
+    path = Path("/source/application.jsonl") if cfg.get("applicationLog") is True else None
+
+    def send(sample):
+        conn = http.client.HTTPSConnection(url.hostname, url.port or 443, context=ctx, timeout=10)
+        try:
+            conn.request("POST", "/v2/samples", json.dumps(sample), {"Content-Type":"application/json"})
+            code = conn.getresponse().status
+            if code != 204:
+                print("Batch retained, HTTP",code)
+            return code == 204
+        except (OSError, http.client.HTTPException):
+            print("Intake unavailable, batch retained")
+            return False
+        finally:
+            conn.close()
+
     with ThreadPoolExecutor(max_workers=8) as pool:
         while True:
-            rows = list(pool.map(probe, targets))
-            conn = http.client.HTTPSConnection(url.hostname, url.port or 443, context=ctx, timeout=10)
-            try:
-                conn.request("POST", "/v1/samples", json.dumps(rows), {"Content-Type": "application/json"})
-                print("Collection accepted" if conn.getresponse().status == 204 else "Collection rejected")
-            except (OSError, http.client.HTTPException):
-                print("Intake unavailable")
-            finally:
-                conn.close()
-            time.sleep(10)
+            started = time.monotonic()
+            enqueue(db, list(pool.map(probe, targets)), path)
+            drain(db, send)
+            time.sleep(max(1,10-(time.monotonic()-started)))
 
 
 if __name__ == "__main__":
