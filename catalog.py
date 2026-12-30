@@ -14,7 +14,7 @@ if meta['id']!=app or meta['info']['version']!='1.0.0': raise ValueError('wrong 
 meta['info']['screenshots']=[dict(name='Agent Office with synthetic data',path='img/office.jpg')]
 data['plugin.json']=json.dumps(meta,indent=2,ensure_ascii=False).encode()
 index={p:h for h,p in json.loads((root/'source-index.json').read_bytes())}
-for f in ('LICENSE','NOTICES.txt','dependencies.json','office.jpg','plugin/plugin/README.md','plugin/plugin/CHANGELOG.md'):
+for f in ('LICENSE','NOTICES.txt','dependencies.json','office.jpg','plugin/README.md','plugin/CHANGELOG.md'):
     raw=(root/f).read_bytes()
     if hashlib.sha256(raw).hexdigest()!=index[f]:raise ValueError('source mismatch')
     data['img/office.jpg' if f=='office.jpg' else Path(f).name]=raw
