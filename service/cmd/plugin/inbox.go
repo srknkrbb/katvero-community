@@ -36,6 +36,10 @@ func notices() (*sql.DB, error) {
 		db.Close()
 		return nil, e
 	}
+	if e = bookSchema(db); e != nil {
+		db.Close()
+		return nil, e
+	}
 	return db, nil
 }
 func listInbox(scope string) []inboxEntry {
@@ -87,7 +91,7 @@ func handleAdvice(w http.ResponseWriter, r *http.Request, key string) {
 	}
 	defer db.Close()
 	for _, a := range payload.Alerts {
-		if a.Status != "firing" {
+		if a.Status != "firing" && a.Status != "resolved" {
 			continue
 		}
 		l := a.Labels
@@ -116,6 +120,13 @@ func handleAdvice(w http.ResponseWriter, r *http.Request, key string) {
 		}
 		b, _ := json.Marshal([]string{v.Scope, a.Fingerprint, a.StartsAt})
 		v.ID = digest(b)
+		if a.Status == "resolved" {
+			if _, e = db.Exec("INSERT INTO case_signals(id,cleared) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET cleared=excluded.cleared WHERE cleared=0", v.ID, time.Now().Unix()); e != nil {
+				w.WriteHeader(503)
+				return
+			}
+			continue
+		}
 		body, _ := json.Marshal(v)
 		_, e = db.Exec("INSERT OR IGNORE INTO inbox VALUES(?,?,?,?,'','','analyzing',0)", v.ID, v.Scope, string(body), time.Now().Unix())
 		if e != nil {
@@ -183,6 +194,29 @@ func processOne(db *sql.DB) {
 		}
 		*ptr = &n
 	}
+	for k, dest := range map[string]**int{"cpu": &obs.CollectorCPUPercent, "memory": &obs.CollectorAvailableMiB, "events": &obs.ApplicationEvents, "appErrors": &obs.ApplicationErrors, "failures": &obs.HadOutage} {
+		if rows, ok := counts[k].([]tenantRow); ok && len(rows) == 1 && rows[0].Value >= 0 {
+			n := int(rows[0].Value)
+			if k == "failures" {
+				n = 0
+				if rows[0].Value == 0 {
+					n = 1
+				}
+			}
+			*dest = &n
+		}
+	}
+	if obs.LogLines == nil || *obs.LogLines == 0 {
+		obs.LogLines = nil
+		obs.ErrorLines = nil
+		obs.Timeouts = nil
+		obs.Refused = nil
+	}
+	obs.Question += learned(db, a)
+	evidence, _ := json.Marshal(obs)
+	if _, err := db.Exec("INSERT INTO case_signals(id,evidence) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET evidence=excluded.evidence", a.ID, string(evidence)); err != nil {
+		return
+	}
 	body, _ := json.Marshal(obs)
 	out := httptest.NewRecorder()
 	serveAnalysis(out, httptest.NewRequest("POST", "/analysis", bytes.NewReader(body)).WithContext(ctx))
@@ -191,7 +225,7 @@ func processOne(db *sql.DB) {
 	var result diagnosisReply
 	if out.Code == 200 && json.Unmarshal(out.Body.Bytes(), &result) == nil && strings.TrimSpace(result.Recommendation) != "" {
 		src = "Local AI"
-		tip = result.Recommendation
+		tip = "Hypothesis: " + result.Hypothesis + " Check: " + result.Recommendation
 	}
 	if obs.DownNow != nil {
 		tip += fmt.Sprintf(" Latest unavailable targets: %d.", *obs.DownNow)

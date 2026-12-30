@@ -8,9 +8,24 @@
         that:
           - reference is match('^[a-f0-9]{64}$')
           - setting in ['route', 'metrics', 'logging', 'capacity', 'content']
+          - managed is boolean
+          - not managed or setting == "route"
           - value in ['enabled','disabled']
     - name: Replace only the chosen policy file atomically
+      when: not managed
       ansible.builtin.copy:
         content: "{{ value }}"
         dest: "/lab/{{ reference }}/{{ setting }}"
         mode: '0600'
+
+    - name: Publish the dedicated Nginx readiness endpoint
+      when: managed and value == "enabled"
+      ansible.builtin.copy:
+        content: "ready"
+        dest: /managed/health.txt
+        mode: '0600'
+    - name: Restore a previously absent endpoint
+      when: managed and value == "disabled"
+      ansible.builtin.file:
+        path: /managed/health.txt
+        state: absent

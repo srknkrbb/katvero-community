@@ -42,3 +42,5 @@ discovery/*
 
 !discovery/rehearsal.py
 !discovery/repair.yml
+!managed.conf
+!volumes.py

@@ -1,7 +1,7 @@
 # Explicit local opt-in. No host volumes, Docker socket, device access or published ports.
 services:
   rehearsal:
-    image: katvero-preview/rehearsal:1.6.0
+    image: katvero-preview/rehearsal:2.0.0-rc.1
     build: {context: ./delivery/v1, target: rehearsal}
     user: 472:472
     network_mode: none

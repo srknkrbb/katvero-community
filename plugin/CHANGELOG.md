@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-rc.1
+Daily briefing, operator case lifecycle, delivery and recovery evidence, monitoring coverage, guided setup and customer-scoped collector configuration. Optional dual-review Nginx action for an isolated lab.
+
 ## 1.6.0
 Optional isolated intervention catalog, local AI exercise selection, check mode, explicit approval, health-gated application and verified restoration with a persistent case timeline.
 

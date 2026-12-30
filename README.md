@@ -1,4 +1,4 @@
-# Katvero · Community 1.6.0
+# Katvero · Community 2.0.0-rc.1
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -7,6 +7,36 @@ Katvero brings monitoring, inventory and AI-assisted incident review into Grafan
 ![Katvero Agent Office with synthetic data](office.jpg)
 
 The Agent Office screenshot uses synthetic data. See the [service architecture and review guide](GRAFANA.md). A new installation starts with an empty inventory.
+
+## Start here
+
+For a trusted offline bundle on a matching Docker host, verify the package provenance separately, then run `sh start.sh` from its directory. This checks the archive, loads the bundled images and starts the base stack on loopback. Keep port 18976 and the Compose subnets free. The optional local AI overlay needs a separately obtained pinned llama.cpp image and a local model. Allow one model to become healthy before evaluating latency. Reassess archived evidence reruns local inference without changing case state or resending email. No external AI, SMTP route, client identity or intervention worker is enabled by default. The bundle is an unsigned, single-architecture local candidate. Checksums detect corruption and do not authenticate a publisher.
+
+For a source checkout with the prerequisites below, run `sh release/source-up.sh`. To produce an offline bundle after building the core and optional images, run `bash release/package.sh /absolute/new-directory`. The client, intake, rehearsal and managed-web images must also be built locally first.
+
+### Operator walkthrough
+
+1. Open http://127.0.0.1:18976/ and create the administrator. Open Overview → Getting started. Add a customer, then use Datacenters & racks to link inventory. Organization provisioning and TLS trust still require administrator setup. The checklist verifies a mapping, not organization membership.
+2. Collectors → Set up collector exports config.json separately from the one-time code. Use only trusted private DNS and certificates. Review fresh observations before enabling rules.
+3. Open Incident center → Monitoring coverage. Compare linked targets to directly configured Grafana routes. Other contact points and policy routing are not inferred. Preview the rule and review the destination before enabling notifications.
+4. Daily briefing summarizes the latest 250 scoped webhook cases. Active totals cover this sample. New counts cover the last 24 hours. Live alerts shows a separate metrics series. No series does not prove there are no alerts. A recovery message marks a recovered signal without closing the operator case.
+5. Assign a case, inspect its archived counts, compare previous outcomes, review a playbook and close with a non-sensitive resolution note. Reopen as needed. Each action checks the revision and previous event. Latest 30 events per case are displayed. Local inference receives prior closed-case counts for the signal, never raw notes. Related cases are not proof of a shared cause. No automated device changes.
+
+### Upgrade and cold recovery
+
+Use Bash, Python 3, Docker Compose and age. Stop only your own test project and include all overlays via COMPOSE_FILE. For an offline bundle run commands in its directory. Replace PROJECT with the actual Compose project. Keep an age private identity separately from the encrypted backup. This archive includes the vault and its local recovery material. Secure it accordingly. External identity directories, model files, third-party endpoints and remote collector buffers must be protected separately.
+
+```sh
+docker compose -p PROJECT stop
+bash release/recovery.sh save PROJECT /absolute/snapshot.age /absolute/recipients.txt
+bash release/recovery.sh restore NEWPROJECT /absolute/snapshot.age /absolute/identity.txt
+```
+
+Only restore trusted archives into new empty projects on the matching release. Verify the restored data offline. Release old network reservations with docker compose down without volume removal before starting a replacement on the same ports and subnets. For an upgrade, preserve the old images and volumes. Test the new release against a recovered copy with external delivery disabled. Check login, customer ownership, rules, inbox and collector freshness. On failure stop the candidate and restart the previous project with the original images. Never start both with active delivery. Snapshots require downtime and are not continuous replication.
+
+### Two-person managed target exercise
+
+The managed overlay requires compose.remediation-lab.yaml plus compose.managed-lab.yaml. Set KATVERO_MANAGED_REF to the SHA256 hex of the exact scope digest followed by the case ID, both encoded as ASCII. Use dedicated fresh volumes. Only that case can change the readiness file of the isolated Nginx container. Two different authenticated operator logins are required for simulation and approval. The approving operator applies. No arbitrary destination, shell input or Docker socket is accepted. Restore all outstanding changes before changing release or binding. In the disposable test runner set the reference to 64 lowercase b characters and run delivery/v1/test_managed.py via stdin in the rehearsal image with the managed-web service up and the normal worker stopped. The exercise uses synthetic actor identities.
 
 ## Isolated build
 
@@ -46,19 +76,19 @@ From a trusted ephemeral administration container on the private bridge run `pyt
 
 The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Use the certificate-bound Collector below for overlapping private addresses. Never bind an unqualified shared endpoint as a local target. Sessions recheck plan access on focus and every 15 seconds.
 
-### Katvero Collector · 1.6.0
+### Katvero Collector · 2.0.0-rc.1
 
 **Managed enrollment**
 
 1. Set up the central stack and mapped customer as described below. For a local Docker lab run `sh delivery/edge/lab-pki.sh ../local-collector-pki` with OpenSSL 3. Use a new private directory outside the repository. The script creates separate issuer, intake and client directories. Keep the root offline. The issuer needs an Ed25519 path-length-zero intermediate in issuer.pem and issuer.key plus a TLS certificate in server.pem and server.key. The client and intake trust bundles include the issuer and root. Grant only the service UID read access.
 2. Point KATVERO_INTAKE_IDENTITY and KATVERO_ISSUER_IDENTITY at the corresponding absolute directories. Add `-f compose.issuer.yaml` after `-f compose.intake.yaml` on the central Compose command. Use a private endpoint with matching DNS SANs. The example certificates expect intake and issuer DNS names. KATVERO_ISSUER_BIND defaults to loopback on TCP 9444. Keep both ports restricted. The lab requires Docker aliases for these names or corresponding private DNS. Do not enable disposable test lifetimes.
-3. In Assets → Collectors choose Register collector, the customer, ID, allowed targets and One-time code. Download enrollment.code, move it privately to the client identity directory with ca.pem and config.json and remove the download. Treat this file as a credential. Reissuing an unused code invalidates the previous one. Only the digest is persisted centrally. The code expires in ten minutes. After enrollment remove the client copy. The generated private key stays on the client buffer volume. Do not transfer this volume to another customer.
+3. In Infrastructure → Collectors choose Register collector, the customer, ID, allowed targets and One-time code. Download enrollment.code, move it privately to the client identity directory with ca.pem and config.json and remove the download. Treat this file as a credential. Reissuing an unused code invalidates the previous one. Only the digest is persisted centrally. The code expires in ten minutes. After enrollment remove the client copy. The generated private key stays on the client buffer volume. Do not transfer this volume to another customer.
 4. Set config.json to `{"central":"https://intake:9443","issuer":"https://issuer:9444","targets":["192.168.1.10:8080"],"applicationLog":true}` with the registered endpoints. Start the collector as described below. It signs its request locally. The API issues a 30-day client certificate and accepts renewal during the last third of its lifetime using mutual TLS and the same key. A previous certificate can retrieve the replacement for five minutes while still valid. Ensure the issuer remains valid for longer than the requested lifetime. Expired certificates or a lost initial response after redemption require revocation and a new ID. CA and server certificate rotation remain operator tasks.
 5. Expand Customer inventory and assign each target to an existing device or service in the mapped customer. Save an empty selection to unlink. Create new devices under Infrastructure. Select a linked scope and choose Ask about scope. Ask “How busy is the collector CPU and how many application errors occurred in the last 15 minutes?” CPU covers recent samples over 90 seconds, available memory is in MiB and application counts cover the selected window. These are Collector-wide observations. HTTP 4xx/5xx and error/critical events count as application errors. Missing streams do not establish zero errors. Select one Collector to see host values.
 
 **Manual certificate enrollment**
 
-Use **Assets → Collectors** as an administrator of the central organization. Each customer needs a dedicated Grafana organization mapped in Infrastructure. Customer viewers cannot read the registry or register collectors.
+Use **Infrastructure → Collectors** as an administrator of the central organization. Each customer needs a dedicated Grafana organization mapped in Infrastructure. Customer viewers cannot read the registry or register collectors.
 
 1. Issue a server certificate with a DNS SAN for the intake hostname and a distinct client certificate per collector. Use a dedicated CA and keep its signing key offline. Keep ca.pem, cert.pem and key.pem outside the repository in separate identity directories readable only by the service UID (472). Never upload a private key to Grafana.
 2. Set KATVERO_INTAKE_IDENTITY to the server directory. Run `docker compose -f compose.yaml -f compose.intake.yaml up -d --build` at the center. Keep the same overlays for subsequent upgrades. The default bind is loopback. For remote private sites bind KATVERO_INTAKE_BIND only to the authorized private interface and restrict TCP 9443 to the approved clients. Use one API and one intake replica with local persistent volumes.
@@ -95,22 +125,22 @@ The pinned Grafana 13.4.1 image supplies React 19.2.8. Build with the matching R
 
 The login page offers the reviewed Katvero source archive at /source.zip. Only files pinned in source-index.json are included. A mismatch stops preparation. Never add local configuration or secrets to the index. For the derived OpenBao build see build-bao.sh. This source preview contains no third-party service binaries.
 
-## Customer operations in 1.6.0
+## Customer operations in 2.0.0-rc.1
 
-As a workspace administrator, open **Assets → Customers**, create or open a customer, and use the sidebar picker to switch. The selection is local to this browser tab. Grafana organization access is provisioned separately. A workspace administrator retains administrative access to all customers. Switching clears the current conversation and focus. Return to the workspace for global settings.
+As a workspace administrator, open **Infrastructure → Customers**, create or open a customer, and use the sidebar picker to switch. The selection is local to this browser tab. Grafana organization access is provisioned separately. A workspace administrator retains administrative access to all customers. Switching clears the current conversation and focus. Return to the workspace for global settings.
 
 1. Register a collector under **Collectors** for a customer with a Grafana organization.
 2. In **Networks**, add a canonical private IPv4 subnet and select its collector. Edit or remove the range here. Removing a range does not uninstall anything or delete inventory.
 3. Under **Discovery**, run a check or schedule it every 15, 60 or 360 minutes. The API checks for due work once per minute. Discovery matches registered endpoints against the plan and checks the last 90 seconds of VictoriaMetrics up samples. No sample is distinct from down. This is passive inventory reconciliation. Unknown hosts are not probed. Link confirmed targets to inventory explicitly.
 4. Use **Ask Katvero** or **Inventory** within the selected scope. Customer Alerts depends on matching ALERTS series. Grafana-managed rules may not publish these series. Use the workspace Alerts page for the authoritative Grafana rule list.
 
-### Operations in 1.6.0
+### Operations in 2.0.0-rc.1
 
 Select a customer and a linked target as an operator administrator. Grafana objects live in the operator organization. Do not grant customers access to it. Changing a customer name or moving a target changes the scope. Review and pause old rules before reassignment. Grafana objects are not automatically deleted.
 
 - **Monitoring profiles** suggests metrics, log sources and alerts for web, database, server, network, storage and generic services. Saving creates a Grafana dashboard for available target queries. Re-saving regenerates the managed panels. Collector CPU and memory describe the collector host. Device-specific signals still require their exporters.
 - **Alert rules** saves a paused native Grafana rule per target, signal and mode. Preview the signal, edit the rule, choose an existing contact point or default routing and enable only after review. Alerting needs a working contact point. Anomaly mode uses absolute z-score with a one-hour reference window and two-minute gap. It requires 30 minute samples. For binary availability use a threshold below 1. NoData and Error are separate states.
-- **Ansible** runs a pinned local playbook in check mode. The same admin can approve local staging within 15 minutes for the exact revision, profile and playbook digest. SQLite holds the last actions. The staged file is local to the config volume. No device or exporter changes occur. No automatic remediation.
+- **Action catalog** runs a pinned local playbook in check mode. The same admin can approve local staging within 15 minutes for the exact revision, profile and playbook digest. SQLite holds the last actions. The staged file is local to the config volume. No device or exporter changes occur. No automatic remediation.
 - **Collections** require a reviewed offline archive in delivery/v1/discovery/collections. Map each exact namespace-name-version.tar.gz to its verified SHA256 in lock.json, including dependencies. Rebuild the ansible image. The offline build rejects unexpected archives or checksum mismatches. Review licensing and test in isolation before promoting. Installing a collection does not authorize its execution.
 
 ### AI delivery and emergency cloud review
@@ -121,7 +151,7 @@ Set KATVERO_REVIEW_ORIGIN to an approved HTTPS origin for email links. Links ope
 
 Cloud is off by default. For a dedicated Grafana customer organization, a vault agent may render a read-only org-N.json for uid 472 in KATVERO_PROVIDER_DIR. Fields are Customer (exact name), Endpoint (HTTPS chat completions URL), Model and Key. Use compose.cloud.yaml only with restricted provider egress. Never commit these files. Emergency review in chat and the operator inbox asks for separate consent for each external request. The preview shows the destination, model, question or prior recommendation and aggregate counts. No raw logs, credentials or history are attached. The one-use grant expires after 120 seconds. Customer viewers can only use their own configured organization. Background notifications never switch to cloud.
 
-## 1.6.0 · Approved interventions in the local lab
+## 2.0.0-rc.1 · Approved interventions in the local lab
 
 The optional compose.remediation-lab.yaml overlay adds a networkless Ansible worker with a loopback HTTP fixture, private Unix socket and persistent SQLite journal. It is off in the base deployment. No monitored host or production configuration is modified. Include the overlay on the same Compose project as the API and local model.
 
@@ -129,7 +159,7 @@ The optional compose.remediation-lab.yaml overlay adds a networkless Ansible wor
 docker compose -f compose.yaml -f compose.local-ai.yaml -f compose.remediation-lab.yaml up -d --build
 ```
 
-1. As an authorized workspace administrator, select a customer, **Ansible**, a linked target and an analyzed case. If necessary use **Refresh cases**. Only the latest 12 inbox entries for the target appear.
+1. As an authorized workspace administrator, select a customer, **Action catalog**, a linked target and an analyzed case. If necessary use **Refresh cases**. Only the latest 12 inbox entries for the target appear.
 2. **Ask local AI to select** maps the case advice to an exercise or declines to match. The operator chooses a reviewed action. Free text never becomes a command.
 3. Choose a standard run or inject an HTTP 503 during the post-check. **Simulate intervention** runs Ansible in check mode and verifies that the original state did not change.
 4. Review the isolated impact, health criterion and playbook digest. Reject or explicitly approve, then apply separately. This is single-operator approval. The actor, case, plan revision, run and build must match. Each review step expires after 15 minutes.
@@ -140,5 +170,5 @@ The five fixture actions restore the health route, metrics endpoint, access logg
 Run the disposable acceptance suite after building the rehearsal image.
 
 ```sh
-docker run --rm --network none --read-only --user 472:472 --cap-drop ALL --tmpfs /tmp --tmpfs /lab:uid=472,gid=472,mode=0700 --tmpfs /pipe:uid=472,gid=472,mode=0700 -i katvero-preview/rehearsal:1.6.0 python -IB - <delivery/v1/test_rehearsal.py
+docker run --rm --network none --read-only --user 472:472 --cap-drop ALL --tmpfs /tmp --tmpfs /lab:uid=472,gid=472,mode=0700 --tmpfs /pipe:uid=472,gid=472,mode=0700 -i katvero-preview/rehearsal:2.0.0-rc.1 python -IB - <delivery/v1/test_rehearsal.py
 ```

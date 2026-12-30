@@ -12,6 +12,7 @@ import (
 )
 
 type profileOp struct {
+	Change                                     *caseChange
 	Repair                                     *rehearsalQuery
 	Customer, Target, Profile, Action, Version string
 	Revision                                   int
@@ -52,13 +53,17 @@ var workerGate = make(chan bool, 1)
 
 func serveOperations(w http.ResponseWriter, r *http.Request, dir, actor string) {
 	var q profileOp
-	if r.Method != "POST" || !decodeInput(w, r, &q, 4096) || (q.Action != "repair" && q.Action != "resolve" && q.Action != "list" && q.Action != "simulate" && q.Action != "stage" && q.Action != "diagnose") {
+	if r.Method != "POST" || !decodeInput(w, r, &q, 4096) || (q.Action != "cases" && q.Action != "review" && q.Action != "repair" && q.Action != "resolve" && q.Action != "list" && q.Action != "simulate" && q.Action != "stage" && q.Action != "diagnose") {
 		w.WriteHeader(400)
 		return
 	}
 	p, ok := loadDiscoveryPlan(dir)
 	if !ok || q.Revision != p.Revision {
 		w.WriteHeader(409)
+		return
+	}
+	if q.Action == "cases" || q.Action == "review" {
+		serveBook(w, p, q, actor)
 		return
 	}
 	if q.Action == "resolve" {

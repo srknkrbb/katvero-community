@@ -21,6 +21,7 @@ type Event = {
   version: string;
 };
 type Catalog = {
+  managed?: boolean;
   version: string;
   catalog: Record<string, [string, string]>;
   events: Event[];
@@ -28,13 +29,14 @@ type Catalog = {
   suggestion?: string;
 };
 type Input = {
+  initialId?: string;
   identity: { Customer: string; Revision: number; Target: string };
   cases: Case[];
 };
-export function Repairs({ identity, cases }: Input) {
-  const [id, select] = React.useState("");
+export function Repairs({ identity, cases, initialId }: Input) {
+  const [id, select] = React.useState(initialId || "");
   const ready = cases.filter((c) => c.Tip && c.State !== "analyzing");
-  const current = ready.find((c) => c.ID === id) || ready[0];
+  const current = id ? ready.find((c) => c.ID === id) : ready[0];
   return (
     <section className="kwcard">
       <div className="line">
@@ -62,7 +64,7 @@ export function Repairs({ identity, cases }: Input) {
         <Workflow key={current.ID} identity={identity} incident={current} />
       ) : (
         <p>
-          No analyzed alerts for this target. Refresh cases after a notification
+          No matching recent case. Open Incident center for the full review
           arrives.
         </p>
       )}
@@ -158,8 +160,9 @@ function Workflow({
         <strong>{incident.Source}</strong> · {incident.Tip}
       </p>
       <small>
-        Only a disposable replica changes. The linked device supplies context.
-        Restoring the initial state recreates the original lab fault.
+        {view?.managed
+          ? "Managed lab · Nginx readiness file. A different administrator must approve and apply. Rollback removes the file."
+          : "Only a disposable replica changes. The linked device supplies context. Restoring the initial state recreates the original lab fault."}
       </small>
       {error && <p role="alert">{error}</p>}
       <div className="line">
@@ -196,7 +199,7 @@ function Workflow({
                 onChange={(e) => simulateFault(e.target.value === "fault")}
               >
                 <option value="normal">Standard</option>
-                <option value="fault">Inject HTTP 503 after apply</option>
+                <option value="fault">Force post-check failure</option>
               </select>
             </label>
           </div>
@@ -233,7 +236,13 @@ function Workflow({
               </>
             )}
             {state === "Approved" &&
-              button("apply", "Apply to lab replica", true)}
+              button(
+                "apply",
+                view?.managed
+                  ? "Apply to managed Nginx"
+                  : "Apply to lab replica",
+                true,
+              )}
             {state === "Applied" &&
               button("rollback", "Restore previous state")}
             {state === "Recovery required" && button("retry", "Retry recovery")}

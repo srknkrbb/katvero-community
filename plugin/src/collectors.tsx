@@ -323,6 +323,7 @@ export function Collectors({ customer }: { customer?: string }) {
                 </div>
               ))}
             </div>
+            {x.State !== "Revoked" && <ClientSetup entry={x} />}
             {plan && (
               <FleetLinks
                 org={x.Org}
@@ -362,5 +363,89 @@ export function Collectors({ customer }: { customer?: string }) {
         );
       })}
     </div>
+  );
+}
+
+function ClientSetup({ entry }: { entry: Entry }) {
+  const [central, set] = React.useState("https://intake:9443"),
+    [issuer, issue] = React.useState("https://issuer:9444");
+  function valid(s: string) {
+    try {
+      const u = new URL(s);
+      return u.protocol === "https:" && u.origin === s && !!u.hostname;
+    } catch {
+      return false;
+    }
+  }
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob(
+        [
+          JSON.stringify(
+            {
+              central,
+              ...(entry.Managed ? { issuer } : {}),
+              targets: entry.Targets,
+              applicationLog: false,
+            },
+            null,
+            2,
+          ),
+        ],
+        { type: "application/json" },
+      ),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "config.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return (
+    <details>
+      <summary>Set up collector · {entry.Name}</summary>
+      <p>
+        1. Use private HTTPS origins matching the certificate names. The
+        defaults are lab DNS names.
+      </p>
+      <div className="kvgrid">
+        <label>
+          Intake
+          <input value={central} onChange={(e) => set(e.target.value)} />
+        </label>
+        {entry.Managed && (
+          <label>
+            Issuer
+            <input value={issuer} onChange={(e) => issue(e.target.value)} />
+          </label>
+        )}
+      </div>
+      <p>
+        2. Save this configuration beside ca.pem and{" "}
+        {entry.Managed
+          ? "the one-time enrollment.code"
+          : "cert.pem and key.pem"}{" "}
+        in the private client identity folder. No credentials are included in
+        the configuration.
+      </p>
+      <button
+        disabled={!valid(central) || (entry.Managed && !valid(issuer))}
+        onClick={download}
+      >
+        Download config.json
+      </button>
+      <p>
+        3. Set KATVERO_COLLECTOR_IDENTITY on the client. Start a dedicated
+        project for this identity using the matching offline images.
+      </p>
+      <code>
+        docker compose -p edge-{entry.Org}-{entry.Name.toLowerCase()} -f
+        compose.collector.yaml up -d --no-build
+      </code>
+      <p>
+        4. Confirm Online and a fresh sample before linking inventory. Remove
+        the spent enrollment code.
+      </p>
+    </details>
   );
 }

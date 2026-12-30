@@ -1,3 +1,4 @@
+import { Desk, Start } from "./casebook";
 import { secondOpinion } from "./cloud";
 import { Management } from "./management";
 import { Networks, consoleStyle, request } from "./networks";
@@ -29,21 +30,21 @@ import { skin, rackStyle } from "./workspaceStyle";
 const nav = [
   ["Operations", "overview", "Overview", "apps"],
   ["Operations", "chat", "Ask Katvero", "comment-alt"],
-  ["Operations", "ai-live", "Incidents", "bell"],
+  ["Operations", "ai-live", "Incident center", "bell"],
   ["Operations", "office", "Topology", "cube"],
-  ["Assets", "customers", "Customers", "users-alt"],
-  ["Assets", "planning", "Infrastructure", "cube"],
-  ["Assets", "collectors", "Collectors", "database"],
-  ["Assets", "msp", "Inventory", "database"],
-  ["Assets", "networks", "Networks", "share-alt"],
-  ["Assets", "discovery", "Discovery", "search"],
-  ["Assets", "topology", "Connections", "share-alt"],
-  ["Observability", "monitor-metrics", "Metrics", "graph-bar"],
-  ["Observability", "monitor-logs", "Logs", "list-ul"],
-  ["Observability", "monitor-alerts", "Alerts", "exclamation-triangle"],
-  ["Observability", "rules", "Alert rules", "bell"],
-  ["Observability", "profiles", "Monitoring profiles", "apps"],
-  ["Automation", "ansible", "Ansible", "cog"],
+  ["Infrastructure", "customers", "Customers", "users-alt"],
+  ["Infrastructure", "planning", "Datacenters & racks", "cube"],
+  ["Infrastructure", "collectors", "Collectors", "database"],
+  ["Infrastructure", "msp", "Inventory", "database"],
+  ["Infrastructure", "networks", "Networks", "share-alt"],
+  ["Infrastructure", "discovery", "Discovery", "search"],
+  ["Infrastructure", "topology", "Connections", "share-alt"],
+  ["Monitoring", "monitor-metrics", "Metrics", "graph-bar"],
+  ["Monitoring", "monitor-logs", "Logs", "list-ul"],
+  ["Monitoring", "monitor-alerts", "Live alerts", "exclamation-triangle"],
+  ["Monitoring", "rules", "Alert rules", "bell"],
+  ["Monitoring", "profiles", "Monitoring profiles", "apps"],
+  ["Automation", "ansible", "Action catalog", "cog"],
   ["Automation", "policies", "Repair policies", "shield"],
   ["Automation", "history", "Change history", "history"],
   ["Administration", "credentials", "Credentials", "key-skeleton-alt"],
@@ -260,7 +261,10 @@ export function Workspace(props: Props) {
           ).catch(() => null);
           if (alive && q) {
             sessionStorage.setItem(choice, q.Customer);
-            sessionStorage.setItem("katvero.review", JSON.stringify(q));
+            sessionStorage.setItem(
+              "katvero.review",
+              JSON.stringify({ ...q, Case: advice }),
+            );
             pick(q.Customer);
             url.searchParams.delete("advice");
             window.history.replaceState(null, "", url);
@@ -391,21 +395,23 @@ function Scoped({
   const [refresh, reload] = React.useState(0);
   const input = React.useRef<HTMLInputElement>(null);
   const bottom = React.useRef<HTMLDivElement>(null);
-  const visible = nav.filter(([, id]) =>
-    tenant
-      ? [
-          "chat",
-          "planning",
-          "overview",
-          "msp",
-          "office",
-          "topology",
-          "monitor-logs",
-          "monitor-alerts",
-          "monitor-metrics",
-        ].includes(id)
-      : admin || !restricted.includes(id),
-  );
+  const visible = nav
+    .filter(([, id]) => !managed || !shared.includes(id) || id === tab)
+    .filter(([, id]) =>
+      tenant
+        ? [
+            "chat",
+            "planning",
+            "overview",
+            "msp",
+            "office",
+            "topology",
+            "monitor-logs",
+            "monitor-alerts",
+            "monitor-metrics",
+          ].includes(id)
+        : admin || !restricted.includes(id),
+    );
   const [denied, deny] = React.useState(false);
   React.useEffect(() => {
     if (!tenant) return;
@@ -710,7 +716,7 @@ function Scoped({
               value={managed ? name : ""}
               onChange={(e) => {
                 change(full, e.target.value);
-                if (tab === "customers") go("overview");
+                if (tab === "customers" || shared.includes(tab)) go("overview");
               }}
             >
               <option value="">Workspace · {managed ? "All" : name}</option>
@@ -818,6 +824,15 @@ function Scoped({
           )}
         {!selected ? (
           <p>This page is unavailable for your role.</p>
+        ) : tab === "ai-live" && full && admin ? (
+          <Desk
+            plan={full}
+            customer={managed ? name : ""}
+            brief={false}
+            go={navigate}
+            refresh={refresh}
+            snap={snap}
+          />
         ) : ["profiles", "rules", "ansible"].includes(tab) ? (
           managed ? (
             <Management plan={managed} tab={tab} go={navigate} />
@@ -904,6 +919,25 @@ function Scoped({
           <div className="kwbody">
             {overview && (
               <>
+                {full && admin && (
+                  <>
+                    <Desk
+                      plan={full}
+                      customer={managed ? name : ""}
+                      brief
+                      go={navigate}
+                      refresh={refresh}
+                      snap={snap}
+                      focus={focus?.targets}
+                    />
+                    <Start
+                      plan={full}
+                      customer={managed ? name : ""}
+                      go={navigate}
+                      snap={snap}
+                    />
+                  </>
+                )}
                 <section className="askhero">
                   <Orbit />
                   <div className="kwsignal">✦ &nbsp; ASK KATVERO</div>
@@ -981,7 +1015,13 @@ function Scoped({
                   <div className="kwcard">
                     <div className="kwhead">
                       <h3>Data sources</h3>
-                      <button onClick={() => navigate("checks")}>
+                      <button
+                        onClick={() => {
+                          if (managed) global();
+                          navigate("checks");
+                        }}
+                        disabled={!!tenant}
+                      >
                         Health ↗
                       </button>
                     </div>

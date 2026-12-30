@@ -83,10 +83,11 @@ export function Management(props: Props) {
       ),
     ),
   );
-  const [id, select] = React.useState(() => {
+  const [review] = React.useState(() => {
     const q = JSON.parse(sessionStorage.getItem("katvero.review") || "null");
-    return q?.Customer === c.Name ? q.Target : "";
+    return q?.Customer === c.Name ? q : null;
   });
+  const [id, select] = React.useState<string>(review?.Target || "");
   React.useEffect(() => {
     sessionStorage.removeItem("katvero.review");
   }, []);
@@ -133,17 +134,31 @@ export function Management(props: Props) {
           ))}
         </div>
       </div>
-      {current && <Target key={current.target} {...props} {...current} />}
+      {current && (
+        <Target
+          selectedCase={
+            current.target === review?.Target ? review?.Case : undefined
+          }
+          key={current.target}
+          {...props}
+          {...current}
+        />
+      )}
     </div>
   );
 }
 function Target({
+  selectedCase,
   tab,
   plan,
   target,
   profile,
   go,
-}: Props & { target: string; profile: keyof typeof profiles }) {
+}: Props & {
+  selectedCase?: string;
+  target: string;
+  profile: keyof typeof profiles;
+}) {
   const customer = plan.Customers[0],
     signals = policySignals(target, customer.GrafanaOrg || 0);
   const [worker, set] = React.useState<Worker>(),
@@ -362,7 +377,11 @@ function Target({
   return (
     <>
       {tab === "ansible" && worker?.Rehearsal && (
-        <Repairs identity={identity} cases={worker.Inbox || []} />
+        <Repairs
+          initialId={selectedCase}
+          identity={identity}
+          cases={worker.Inbox || []}
+        />
       )}
       {message && (
         <div className="kwcard" role="status">

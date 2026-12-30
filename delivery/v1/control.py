@@ -413,7 +413,7 @@ if __name__=='__main__':
         service_key=hmac.digest(key.encode(),b'katvero-api/org/1/v1','sha256').hex()
         if Path('/alert-config').is_dir():
             hook=hmac.digest(service_key.encode(),b"katvero/advice/v1","sha256").hex()
-            write(Path('/alert-config/katvero.yaml'),dict(apiVersion=1,contactPoints=[dict(orgId=1,name='Katvero AI',receivers=[dict(uid='katvero_ai15',type='webhook',disableResolveMessage=True,settings=dict(url='http://katvero-api:8091/v1/advice',httpMethod='POST',authorization_scheme='Bearer',authorization_credentials=hook))])]))
+            write(Path('/alert-config/katvero.yaml'),dict(apiVersion=1,contactPoints=[dict(orgId=1,name='Katvero AI',receivers=[dict(uid='katvero_ai15',type='webhook',disableResolveMessage=False,settings=dict(url='http://katvero-api:8091/v1/advice',httpMethod='POST',authorization_scheme='Bearer',authorization_credentials=hook))])]))
         write(Path('/api-access/service-key'),service_key)
         write(Path('/plugin-config/app.yaml'),dict(apiVersion=1,apps=[dict(
             type='katvero-signalbrief-app',org_id=1,disabled=False,pinned=True,

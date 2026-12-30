@@ -1,0 +1,27 @@
+# Explicit opt-in on top of compose.remediation-lab.yaml.
+services:
+  managed-web:
+    image: katvero-preview/managed-web:2.0.0-rc.1
+    build: {context: ./delivery/v1, target: managed-web}
+    network_mode: none
+    user: "472:472"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - managedconf:/managed:ro
+      - managedprobe:/probe
+    entrypoint: [nginx, -g, "daemon off;"]
+  rehearsal:
+    depends_on: [managed-web]
+    environment:
+      KATVERO_MANAGED_REF: ${KATVERO_MANAGED_REF:?Bind one scoped test case}
+    volumes:
+      - managedconf:/managed
+      - managedprobe:/probe:ro
+volumes:
+  managedconf: {}
+  managedprobe:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,uid=472,gid=472,mode=0700"}

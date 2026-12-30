@@ -8,7 +8,7 @@ sys.path.insert(0,str(HERE))
 import connectors
 PLUGIN='katvero-signalbrief-app'
 BASE='plugins/'+PLUGIN+'/'
-VER='1.6.0'
+VER='2.0.0-rc.1'
 IMAGES=json.loads((HERE/'images.json').read_text())
 os.umask(0o077)
 
