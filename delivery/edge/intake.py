@@ -102,7 +102,7 @@ def identities():
     entries=json.loads(REGISTRY.read_bytes()) if REGISTRY.exists() else []
     # Retain revoked fingerprints and names so they cannot cross scopes later.
     items=registrations(entries)
-    return {e["sha256"]:items[e["sha256"]] for e in entries if not e["revoked"]}
+    return {e["sha256"]:(items[e["sha256"]],e.get("id",e["sha256"])) for e in entries if not e["revoked"] and not e.get("codeHash")}
 
 
 def commit(pin, identity, sample, now, legacy):
@@ -151,6 +151,10 @@ class Sample(http.server.BaseHTTPRequestHandler):
                 if len(times)>=24:
                     return self.send_error(429)
                 self.server.next_time[pin]=times+[time.monotonic()]
+                if os.getenv("KATVERO_MANAGED")=="1":
+                    identity,pin=identity
+                    if not re.fullmatch("[a-f0-9]{64}",pin):
+                        raise ValueError()
                 code=commit(pin,identity,payload,time.time_ns(),self.path=="/v1/samples")
         except (KeyError,TypeError,ValueError,RecursionError,AttributeError):
             return self.send_error(400)

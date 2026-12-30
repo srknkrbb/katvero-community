@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- Ship managed certificate enrollment and renewal, scoped inventory assignments and Collector telemetry in Ask Katvero.
+
+## 1.1.0-preview.11
+
+- Add single-use invitations and test automatic renewal across overlapping customer networks.
+
 ## 1.1.0-preview.10
 
 - Register and revoke mTLS collectors, inspect reporting delays and delivery counters, and buffer Linux measurements and structured application events.

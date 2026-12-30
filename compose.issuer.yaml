@@ -1,0 +1,9 @@
+services:
+  katvero-api:
+    environment:
+      KATVERO_ISSUER: "1"
+    volumes:
+      - ${KATVERO_ISSUER_IDENTITY:?Set dedicated signing directory}:/issuer:ro
+    ports:
+      - "${KATVERO_ISSUER_BIND:-127.0.0.1}:9444:9444"
+    networks: [edge]

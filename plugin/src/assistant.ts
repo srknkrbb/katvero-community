@@ -16,7 +16,26 @@ export function observations(question: string, s: Snapshot, ctx: Context) {
     dips = select(s.failures),
     errors = select(s.errors);
   const bad = new Set(errors?.filter((e) => e.value > 0).map((e) => e.name));
+  const hosts = Array.from(
+    new Set(
+      (s.instances || [])
+        .filter(
+          (v) => v.startsWith("kvc:") && (!ctx.target || ctx.target === v),
+        )
+        .map((v) => v.split(":").slice(0, 3).join(":") + ":system"),
+    ),
+  );
+  const reading = (value?: Result) => {
+    const row = value?.find((v) => v.name === hosts[0]);
+    return hosts.length === 1 && row ? Math.round(row.value) : null;
+  };
   return {
+    CollectorCPUPercent: reading(s.cpu),
+    CollectorAvailableMiB: reading(s.memory),
+    ApplicationEvents: reading(s.events),
+    ApplicationErrors:
+      reading(s.appErrors) ??
+      (reading(s.events) !== null && Array.isArray(s.appErrors) ? 0 : null),
     Question: question,
     Minutes: s.minutes,
     Targets: up?.length || null,

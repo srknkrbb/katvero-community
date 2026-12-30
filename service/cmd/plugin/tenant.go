@@ -207,6 +207,26 @@ func tenantSnapshot(ctx context.Context, q evidenceRequest, org int64) map[strin
 		}
 		queries[k] = `sum by (instance) (count_over_time({job="katvero",` + sel + "}" + filter + " " + window + "))"
 	}
+	systemIDs := map[string]bool{}
+	var names []string
+	for _, id := range q.Instances {
+		if !strings.HasPrefix(id, "kvc:") || !edgeOwner(id, org) {
+			continue
+		}
+		host := strings.Join(strings.SplitN(id, ":", 4)[:3], ":") + ":system"
+		if !systemIDs[host] {
+			names = append(names, regexp.QuoteMeta(host))
+			systemIDs[host] = true
+		}
+	}
+	if len(names) > 0 {
+		selector := `{job="katvero_collector",katvero_org="` + strconv.FormatInt(org, 10) + `",instance=~` + strconv.Quote(strings.Join(names, "|")) + "}"
+		queries["cpu"] = "100 * rate(katvero_cpu_busy_ticks" + selector + "[90s]) / rate(katvero_cpu_total_ticks" + selector + "[90s])"
+		queries["memory"] = "last_over_time(katvero_memory_available_bytes" + selector + "[90s]) / 1048576"
+		app := strings.TrimSuffix(selector, "}") + `,source="application"}`
+		queries["events"] = "sum by (instance) (count_over_time(" + app + " " + window + "))"
+		queries["appErrors"] = "sum by (instance) (count_over_time(" + app + ` | json | level=~"error|critical" or status=~"[45][0-9][0-9]" ` + window + "))"
+	}
 	out["expressions"] = queries
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -214,7 +234,11 @@ func tenantSnapshot(ctx context.Context, q evidenceRequest, org int64) map[strin
 		wg.Add(1)
 		go func(k, s string) {
 			defer wg.Done()
-			rows := fetchCounts(ctx, k != "up" && k != "failures" && k != "alerts", s, at, allowed)
+			permitted := allowed
+			if k == "cpu" || k == "memory" || k == "events" || k == "appErrors" {
+				permitted = systemIDs
+			}
+			rows := fetchCounts(ctx, k != "up" && k != "failures" && k != "alerts" && k != "cpu" && k != "memory", s, at, permitted)
 			mu.Lock()
 			out[k] = rows
 			mu.Unlock()
@@ -222,4 +246,30 @@ func tenantSnapshot(ctx context.Context, q evidenceRequest, org int64) map[strin
 	}
 	wg.Wait()
 	return out
+}
+
+// Organization 1 operators may inspect one mapped customer at a time.
+func operatorEvidence(w http.ResponseWriter, r *http.Request, dir string) {
+	var q evidenceRequest
+	if r.Method != "POST" || !decodeInput(w, r, &q, 32768) || len(q.Instances) == 0 {
+		w.WriteHeader(400)
+		return
+	}
+	parts := strings.Split(q.Instances[0], ":")
+	if len(parts) != 5 || parts[0] != "kvc" {
+		w.WriteHeader(403)
+		return
+	}
+	org, e := strconv.ParseInt(parts[1], 10, 64)
+	p, ok := readTenant(dir, org)
+	if e != nil || !ok || !q.allowed(p) {
+		w.WriteHeader(403)
+		return
+	}
+	result := tenantSnapshot(r.Context(), q, org)
+	if current, ok := readTenant(dir, org); !ok || current.Revision != p.Revision {
+		w.WriteHeader(403)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
 }

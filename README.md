@@ -1,4 +1,4 @@
-# Katvero · Community 1.1.0-preview.10
+# Katvero · Community 1.1.0
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -46,7 +46,17 @@ From a trusted ephemeral administration container on the private bridge run `pyt
 
 The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Use the certificate-bound Collector below for overlapping private addresses. Never bind an unqualified shared endpoint as a local target. Sessions recheck plan access on focus and every 15 seconds.
 
-### Katvero Collector · Preview 10
+### Katvero Collector · 1.1.0
+
+**Managed enrollment**
+
+1. Set up the central stack and mapped customer as described below. For a local Docker lab run `sh delivery/edge/lab-pki.sh ../local-collector-pki` with OpenSSL 3. Use a new private directory outside the repository. The script creates separate issuer, intake and client directories. Keep the root offline. The issuer needs an Ed25519 path-length-zero intermediate in issuer.pem and issuer.key plus a TLS certificate in server.pem and server.key. The client and intake trust bundles include the issuer and root. Grant only the service UID read access.
+2. Point KATVERO_INTAKE_IDENTITY and KATVERO_ISSUER_IDENTITY at the corresponding absolute directories. Add `-f compose.issuer.yaml` after `-f compose.intake.yaml` on the central Compose command. Use a private endpoint with matching DNS SANs. The example certificates expect intake and issuer DNS names. KATVERO_ISSUER_BIND defaults to loopback on TCP 9444. Keep both ports restricted. The lab requires Docker aliases for these names or corresponding private DNS. Do not enable disposable test lifetimes.
+3. In Assets → Collectors choose Register collector, the customer, ID, allowed targets and One-time code. Download enrollment.code, move it privately to the client identity directory with ca.pem and config.json and remove the download. Treat this file as a credential. Reissuing an unused code invalidates the previous one. Only the digest is persisted centrally. The code expires in ten minutes. After enrollment remove the client copy. The generated private key stays on the client buffer volume. Do not transfer this volume to another customer.
+4. Set config.json to `{"central":"https://intake:9443","issuer":"https://issuer:9444","targets":["192.168.1.10:8080"],"applicationLog":true}` with the registered endpoints. Start the collector as described below. It signs its request locally. The API issues a 30-day client certificate and accepts renewal during the last third of its lifetime using mutual TLS and the same key. A previous certificate can retrieve the replacement for five minutes while still valid. Ensure the issuer remains valid for longer than the requested lifetime. Expired certificates or a lost initial response after redemption require revocation and a new ID. CA and server certificate rotation remain operator tasks.
+5. Expand Customer inventory and assign each target to an existing device or service in the mapped customer. Save an empty selection to unlink. Create new devices under Infrastructure. Select a linked scope and choose Ask about scope. Ask “How busy is the collector CPU and how many application errors occurred in the last 15 minutes?” CPU covers recent samples over 90 seconds, available memory is in MiB and application counts cover the selected window. These are Collector-wide observations. HTTP 4xx/5xx and error/critical events count as application errors. Missing streams do not establish zero errors. Select one Collector to see host values.
+
+**Manual certificate enrollment**
 
 Use **Assets → Collectors** as an administrator of the central organization. Each customer needs a dedicated Grafana organization mapped in Infrastructure. Customer viewers cannot read the registry or register collectors.
 
@@ -60,7 +70,7 @@ Use **Assets → Collectors** as an administrator of the central organization. E
 ```
 
 5. Set KATVERO_LOG_DIRECTORY to a dedicated read-only export folder and run `docker compose -f compose.collector.yaml -f compose.application.yaml up -d --build` in a unique Compose project per site. For metrics only omit the second overlay and set applicationLog to false. The outbound collector opens no inbound port. Never share queue volumes between identities.
-6. Check the last accepted and measured timestamps. Under Infrastructure link the TCP instance to a service for Ask Katvero. The server constructs kvc:&lt;org&gt;:&lt;collector&gt;:&lt;ip&gt;:&lt;port&gt;. The system and application stream uses a separate kvc:&lt;org&gt;:&lt;collector&gt;:system identity. These measurements feed the fleet view and stores. The existing chat target remains scoped to the TCP check.
+6. Check the last accepted and measured timestamps. Under Infrastructure link the TCP instance to a service for Ask Katvero. The server constructs kvc:&lt;org&gt;:&lt;collector&gt;:&lt;ip&gt;:&lt;port&gt;. The system and application stream uses a separate kvc:&lt;org&gt;:&lt;collector&gt;:system identity. These measurements feed the fleet view and stores. Ask Katvero uses the linked TCP targets to derive the authorized Collector scope.
 
 **Telemetry and retention**
 

@@ -52,7 +52,12 @@ export function queries(minutes: Scope, instances?: string[]) {
 }
 export type Source = keyof ReturnType<typeof queries>;
 export type Snapshot = Record<Source, Result> & {
-  expressions?: Record<Source, string>;
+  cpu?: Result;
+  memory?: Result;
+  events?: Result;
+  appErrors?: Result;
+  expressions?: Record<Source, string> &
+    Partial<Record<"cpu" | "memory" | "events" | "appErrors", string>>;
   instances?: string[];
   time: number;
   minutes: Scope;
@@ -178,32 +183,36 @@ export function parse(text: string, last: Context, targets: string[]): Context {
   const target =
     match || (/all targets|everyone|tümü|hepsi/.test(s) ? "" : last.target);
   const intent: Intent =
-    /delete|restart|shutdown|reboot|sil\b|kapat|başlat|cpu|memory|disk|ram\b|yesterday|\b\d+\s*(days?|weeks?|gün)\b/.test(
+    /delete|restart|shutdown|reboot|sil\b|kapat|başlat|disk|yesterday|\b\d+\s*(days?|weeks?|gün)\b/.test(
       s,
     )
       ? "help"
-      : /health|status|durum|sağl|overview|summary|özet/.test(s)
-        ? "health"
-        : /error|fail|timeout|hata|fatal/.test(s)
-          ? "errors"
-          : /log|event|kayıt|kayit/.test(s)
-            ? "logs"
-            : /alert|alarm|incident/.test(s)
-              ? "alerts"
-              : /metric|metrik|scrape|target|down|offline|available|uptime|kesinti|erişim/.test(
-                    s,
-                  )
-                ? "metrics"
-                : /problem|sorun|root cause|kök neden|neden|why|diagnos|recommend|öner|investigate|wrong|happen|anomal|troubleshoot/.test(
+      : /cpu|memory|ram\b|bellek|işlemci/.test(s)
+        ? targets.some((t) => t.startsWith("kvc:"))
+          ? "metrics"
+          : "help"
+        : /health|status|durum|sağl|overview|summary|özet/.test(s)
+          ? "health"
+          : /error|fail|timeout|hata|fatal/.test(s)
+            ? "errors"
+            : /log|event|kayıt|kayit/.test(s)
+              ? "logs"
+              : /alert|alarm|incident/.test(s)
+                ? "alerts"
+                : /metric|metrik|scrape|target|down|offline|available|uptime|kesinti|erişim/.test(
                       s,
                     )
-                  ? "health"
-                  : period ||
-                      match ||
-                      target !== last.target ||
-                      minutes !== last.minutes
-                    ? last.intent
-                    : "help";
+                  ? "metrics"
+                  : /problem|sorun|root cause|kök neden|neden|why|diagnos|recommend|öner|investigate|wrong|happen|anomal|troubleshoot/.test(
+                        s,
+                      )
+                    ? "health"
+                    : period ||
+                        match ||
+                        target !== last.target ||
+                        minutes !== last.minutes
+                      ? last.intent
+                      : "help";
   const invalidWindow =
     (!period &&
       /\b\d+\s*(?:min|m\b|hour|h\b|dk|saat|dakika|second|sec)/.test(s)) ||

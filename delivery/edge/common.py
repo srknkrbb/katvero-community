@@ -21,10 +21,13 @@ def config():
     return json.loads((ROOT / "config.json").read_bytes())
 
 
-def tls(server=False):
+def tls(server=False, managed=False):
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER if server else ssl.PROTOCOL_TLS_CLIENT)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_3
     ctx.verify_mode = ssl.CERT_REQUIRED
     ctx.load_verify_locations(cafile=str(ROOT / "ca.pem"))
-    ctx.load_cert_chain(ROOT / "cert.pem", ROOT / "key.pem")
+    if managed:
+        ctx.load_cert_chain("/buffer/client.pem", "/buffer/client.key")
+    else:
+        ctx.load_cert_chain(ROOT / "cert.pem", ROOT / "key.pem")
     return ctx

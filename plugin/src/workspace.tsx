@@ -136,13 +136,36 @@ function Answer({ turn }: { turn: Turn }) {
           on available samples
         </small>
       )}
+      {result.cpu !== undefined && (
+        <section className="kwcard">
+          <strong>Collector host · Linux</strong>
+          <p>
+            CPU busy {facts.CollectorCPUPercent ?? "—"}% · Available memory{" "}
+            {facts.CollectorAvailableMiB ?? "—"} MiB · Application events{" "}
+            {facts.ApplicationEvents ?? "—"} · Errors including HTTP 4xx/5xx{" "}
+            {facts.ApplicationErrors ?? "—"}
+          </p>
+          <small>
+            Collector-wide observations. Select one Collector to see its values.
+            TCP checks below refer to the linked endpoints.
+          </small>
+          <details>
+            <summary>Collector queries</summary>
+            {(["cpu", "memory", "events", "appErrors"] as const).map((k) => (
+              <p key={k}>
+                <code>{result.expressions?.[k]}</code>
+              </p>
+            ))}
+          </details>
+        </section>
+      )}
       <p>{answer}</p>
       {turn.ai && (
         <small>
           Down now {facts.DownNow ?? "—"} / {facts.Targets ?? "—"} · Firing{" "}
-          {facts.Firing ?? "—"} · Logs {facts.LogLines ?? "—"} · Error matches{" "}
-          {facts.ErrorLines ?? "—"} · Refused {facts.Refused ?? "—"} · Timeouts{" "}
-          {facts.Timeouts ?? "—"}
+          {facts.Firing ?? "—"} · Check logs {facts.LogLines ?? "—"} · Check
+          errors {facts.ErrorLines ?? "—"} · Refused {facts.Refused ?? "—"} ·
+          Timeouts {facts.Timeouts ?? "—"}
         </small>
       )}
       {sources.length > 0 && (
@@ -340,9 +363,13 @@ export function Workspace({
           block("Scope changed or unavailable. Reselect in Infrastructure.");
         return;
       }
-      const result = tenant
-        ? await customerEvidence(focus, ctx.minutes)
-        : await collect(ctx.minutes, focus?.targets);
+      const collectorScope =
+        focus?.targets.length &&
+        focus.targets.every((t) => t.startsWith("kvc:"));
+      const result =
+        tenant || (admin && collectorScope)
+          ? await customerEvidence(focus, ctx.minutes)
+          : await collect(ctx.minutes, focus?.targets);
       if (epoch.current !== turnEpoch) return;
       if (
         focus &&
@@ -582,7 +609,9 @@ export function Workspace({
         )}
         {!selected ? (
           <p>This page is unavailable for your role.</p>
-        ) : tab === "collectors" && admin && !tenant ? (<Collectors/>) : tab === "planning" ? (
+        ) : tab === "collectors" && admin && !tenant ? (
+          <Collectors />
+        ) : tab === "planning" ? (
           tenant ? (
             <CustomerView
               plan={tenant}

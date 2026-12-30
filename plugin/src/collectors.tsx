@@ -2,11 +2,15 @@
 import * as React from "react";
 import { officeAPI } from "./assistant";
 
+import { FleetLinks } from "./fleet-links";
+import type { Plan } from "./infrastructure";
 type Customer = { Name: string; GrafanaOrg?: number };
 type Entry = {
   Org: number;
   Name: string;
   State: string;
+  Expires: number;
+  Managed: boolean;
   Targets: string[];
   Health?: {
     CPU?: number | null;
@@ -39,6 +43,9 @@ export function Collectors() {
     [busy, wait] = React.useState(false),
     [form, show] = React.useState(false),
     [confirm, ask] = React.useState("");
+  const [plan, remember] = React.useState<Plan>();
+  const [automatic, mode] = React.useState(true);
+  const [notice, report] = React.useState("");
   const [online, connect] = React.useState(false);
   const seq = React.useRef(0);
   const refresh = React.useCallback(async () => {
@@ -54,6 +61,7 @@ export function Collectors() {
         accounts = await plan.json();
       if (seq.current === version) {
         set(items);
+        remember(accounts);
         load(accounts.Customers.filter((c: Customer) => c.GrafanaOrg));
         connect(true);
       }
@@ -87,9 +95,23 @@ export function Collectors() {
         warn(
           r.status === 409
             ? "Check the customer mapping, reserved name or duplicate certificate."
-            : "Registration failed. Check the private IPv4 targets, ports and certificate fingerprint.",
+            : "Check the issuer service, private IPv4 endpoints or certificate fingerprint.",
         );
         return;
+      }
+      const issued = await r.json();
+      if (issued.code) {
+        const url = URL.createObjectURL(
+          new Blob([issued.code], { type: "application/octet-stream" }),
+        );
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "enrollment.code";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        report(
+          "Single-use enrollment.code requested. Transfer privately within 10 minutes and remove both copies after enrollment. Issue again to invalidate a pending code.",
+        );
       }
       show(false);
       ask("");
@@ -143,7 +165,8 @@ export function Collectors() {
             void save({
               org: Number(f.get("org")),
               collector: f.get("name"),
-              sha256: f.get("pin"),
+              sha256: automatic ? "" : f.get("pin"),
+              invite: automatic,
               targets: String(f.get("targets"))
                 .trim()
                 .split(/[,\s]+/),
@@ -179,17 +202,30 @@ export function Collectors() {
               <input required name="targets" placeholder="192.168.1.10:8080" />
             </label>
           </div>
-          <label className="kvgrid">
-            Client certificate SHA-256
-            <input
-              required
-              autoComplete="off"
-              name="pin"
-              pattern="[0-9a-f]{64}"
-              maxLength={64}
-              placeholder="Verified lowercase fingerprint"
-            />
+          <label>
+            Authentication
+            <select
+              aria-label="Authentication"
+              value={automatic ? "managed" : "pin"}
+              onChange={(e) => mode(e.target.value === "managed")}
+            >
+              <option value="managed">One-time code · auto-renew</option>
+              <option value="pin">Existing client certificate</option>
+            </select>
           </label>
+          {!automatic && (
+            <label className="kvgrid">
+              Client certificate SHA-256
+              <input
+                required
+                autoComplete="off"
+                name="pin"
+                pattern="[0-9a-f]{64}"
+                maxLength={64}
+                placeholder="Verified lowercase fingerprint"
+              />
+            </label>
+          )}
           <small>
             Verify the public certificate fingerprint independently. Never enter
             a private key. Separate private IPv4 endpoints with commas. Names
@@ -197,11 +233,12 @@ export function Collectors() {
           </small>
           <div>
             <button className="accent" disabled={!online || busy}>
-              Confirm registration
+              {automatic ? "Issue single-use code" : "Confirm registration"}
             </button>
           </div>
         </form>
       )}
+      {notice && <p role="status">{notice}</p>}
       {issue && <p role="alert">{issue}</p>}
       {online && (
         <div className="kvgrid">
@@ -246,6 +283,12 @@ export function Collectors() {
             </div>
             <div className="kvgrid">
               {Object.entries({
+                Certificate: x.Managed
+                  ? "Auto-renew · " + stamp(x.Expires)
+                  : x.State.includes("enrollment") ||
+                      x.State.includes("expired")
+                    ? x.State
+                    : "Manual",
                 "Last accepted": stamp(h?.Seen),
                 Measured: stamp(h?.Sampled),
                 "Queue at last report": extended ? h.Pending : "—",
@@ -264,6 +307,15 @@ export function Collectors() {
                 </div>
               ))}
             </div>
+            {plan && (
+              <FleetLinks
+                org={x.Org}
+                name={x.Name}
+                targets={x.Targets}
+                plan={plan}
+                refresh={refresh}
+              />
+            )}
             {x.State !== "Revoked" && (
               <div className="kvrow">
                 {confirm === id ? (

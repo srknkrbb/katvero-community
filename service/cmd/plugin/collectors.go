@@ -2,6 +2,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -13,11 +15,19 @@ import (
 )
 
 type enrollmentRecord struct {
-	Org     int64    `json:"org"`
-	Name    string   `json:"collector"`
-	Pin     string   `json:"sha256"`
-	Targets []string `json:"targets"`
-	Revoked bool     `json:"revoked"`
+	CodeHash    string   `json:"codeHash,omitempty"`
+	Until       int64    `json:"until,omitempty"`
+	Expires     int64    `json:"expires,omitempty"`
+	Managed     bool     `json:"managed,omitempty"`
+	Previous    string   `json:"previous,omitempty"`
+	Grace       int64    `json:"grace,omitempty"`
+	Certificate []byte   `json:"certificate,omitempty"`
+	ID          string   `json:"id,omitempty"`
+	Org         int64    `json:"org"`
+	Name        string   `json:"collector"`
+	Pin         string   `json:"sha256"`
+	Targets     []string `json:"targets"`
+	Revoked     bool     `json:"revoked"`
 }
 type collectorHealth struct {
 	CPU                                              *float64
@@ -31,12 +41,17 @@ type collectorView struct {
 	Name, State string
 	Targets     []string
 	Health      *collectorHealth
+	Expires     int64
+	Managed     bool
 }
 
 var registryLock sync.Mutex
 var pinFormat = regexp.MustCompile("^[0-9a-f]{64}$")
 
 func (c enrollmentRecord) valid() bool {
+	if c.ID != "" && !pinFormat.MatchString(c.ID) {
+		return false
+	}
 	if c.Org < 2 || !collectorName.MatchString(c.Name) || !pinFormat.MatchString(c.Pin) || len(c.Targets) < 1 || len(c.Targets) > 64 {
 		return false
 	}
@@ -91,10 +106,33 @@ func serveCollectors(w http.ResponseWriter, r *http.Request, dir, registry, heal
 		}
 	}
 	if r.Method == "POST" {
-		var c enrollmentRecord
-		if !decodeInput(w, r, &c, 16384) {
+		var input struct {
+			Org     int64    `json:"org"`
+			Name    string   `json:"collector"`
+			Pin     string   `json:"sha256"`
+			Targets []string `json:"targets"`
+			Revoked bool     `json:"revoked"`
+			Invite  bool     `json:"invite"`
+		}
+		if !decodeInput(w, r, &input, 16384) {
 			w.WriteHeader(400)
 			return
+		}
+		c := enrollmentRecord{Org: input.Org, Name: input.Name, Pin: input.Pin, Targets: input.Targets, Revoked: input.Revoked}
+		var code string
+		if input.Invite {
+			if !enrollmentEnabled || c.Pin != "" || c.Revoked {
+				w.WriteHeader(400)
+				return
+			}
+			var secret [32]byte
+			rand.Read(secret[:])
+			code = hex.EncodeToString(secret[:])
+			c.CodeHash = digest([]byte(code))
+			c.Until = time.Now().Add(10 * time.Minute).Unix()
+			rand.Read(secret[:])
+			c.ID = hex.EncodeToString(secret[:])
+			c.Pin = c.ID
 		}
 		if !c.Revoked {
 			if !c.valid() {
@@ -109,6 +147,11 @@ func serveCollectors(w http.ResponseWriter, r *http.Request, dir, registry, heal
 		found := false
 		for i, x := range items {
 			if c.Name == x.Name && c.Org == x.Org {
+				if code != "" && x.CodeHash != "" && !x.Revoked {
+					items[i] = c
+					found = true
+					continue
+				}
 				if !c.Revoked || x.Revoked {
 					w.WriteHeader(409)
 					return
@@ -124,11 +167,16 @@ func serveCollectors(w http.ResponseWriter, r *http.Request, dir, registry, heal
 			w.WriteHeader(409)
 			return
 		}
-		if !c.Revoked {
+		if !c.Revoked && !found {
 			items = append(items, c)
 		}
 		if saveRegistry(path, items) != nil {
 			w.WriteHeader(500)
+			return
+		}
+		if code != "" {
+			w.Header().Set("Cache-Control", "no-store")
+			json.NewEncoder(w).Encode(map[string]any{"code": code, "until": c.Until})
 			return
 		}
 	} else if r.Method != "GET" {
@@ -138,9 +186,13 @@ func serveCollectors(w http.ResponseWriter, r *http.Request, dir, registry, heal
 	out := []collectorView{}
 	now := time.Now().Unix()
 	for _, x := range items {
-		v := collectorView{x.Org, x.Name, "Awaiting data", x.Targets, nil}
+		v := collectorView{x.Org, x.Name, "Awaiting data", x.Targets, nil, x.Expires, x.Managed}
+		key := x.Pin
+		if x.ID != "" {
+			key = x.ID
+		}
 		var h collectorHealth
-		if data, e := os.ReadFile(filepath.Join(health, x.Pin)); e == nil && json.Unmarshal(data, &h) == nil {
+		if data, e := os.ReadFile(filepath.Join(health, key)); e == nil && json.Unmarshal(data, &h) == nil {
 			v.Health = &h
 			switch {
 			case now-h.Seen > 90:
@@ -154,6 +206,15 @@ func serveCollectors(w http.ResponseWriter, r *http.Request, dir, registry, heal
 			default:
 				v.State = "Online"
 			}
+		}
+		if x.CodeHash != "" {
+			v.State = "Pending enrollment"
+			if x.Until <= now {
+				v.State = "Code expired"
+			}
+		}
+		if x.Managed && x.Expires <= now {
+			v.State = "Certificate expired"
 		}
 		if x.Revoked {
 			v.State = "Revoked"

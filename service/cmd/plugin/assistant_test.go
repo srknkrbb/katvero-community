@@ -84,3 +84,12 @@ func TestRefusalUnits(t *testing.T) {
 		t.Fatal(a)
 	}
 }
+
+func TestResourceClaims(t *testing.T) {
+	cpu, ram, events, errors := 10, 3178, 2, 1
+	a := diagnosisReply{"Low memory", "Increase memory"}
+	groundCollector(observation{CollectorCPUPercent: &cpu, CollectorAvailableMiB: &ram, ApplicationEvents: &events, ApplicationErrors: &errors, Minutes: 15}, &a)
+	if strings.Contains(a.Hypothesis, "Low") || !strings.Contains(a.Hypothesis, "3178 MiB") || !strings.Contains(a.Hypothesis, "Of 2 application events, 1") || strings.Contains(a.Recommendation, "Increase") {
+		t.Fatal(a)
+	}
+}

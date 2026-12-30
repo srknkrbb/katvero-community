@@ -3,6 +3,7 @@
 import http.client
 import json
 import socket
+import subprocess
 from pathlib import Path
 from buffered import drain, enqueue, open_buffer
 import time
@@ -35,7 +36,8 @@ def run():
         raise ValueError("Expected 1-64 distinct targets")
     for target in targets:
         address(target)
-    ctx = tls()
+    managed = bool(cfg.get("issuer"))
+    ctx = None if managed else tls()
     db = open_buffer("/buffer/events.db")
     path = Path("/source/application.jsonl") if cfg.get("applicationLog") is True else None
 
@@ -57,7 +59,14 @@ def run():
         while True:
             started = time.monotonic()
             enqueue(db, list(pool.map(probe, targets)), path)
-            drain(db, send)
+            if managed:
+                try:
+                    subprocess.run(["/app/identity-client"], check=True, timeout=8)
+                    ctx = tls(managed=True)
+                except (OSError, subprocess.SubprocessError):
+                    print("Enrollment or renewal unavailable")
+            if ctx is not None:
+                drain(db, send)
             time.sleep(max(1,10-(time.monotonic()-started)))
 
 

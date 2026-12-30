@@ -62,3 +62,9 @@ test("same endpoint resolves only within a unique collector scope", () => {
   assert.equal(parse(q, initial, [b]).target, b);
   assert.equal(parse(q, initial, [a, b]).intent, "help");
 });
+test("collector resource questions require an edge context",()=>{
+ const id="kvc:3:branch:192.168.1.10:8080";
+ assert.equal(parse("Collector CPU and memory?",initial,[id]).intent,"metrics");
+ assert.equal(parse("CPU?",initial,targets).intent,"help");
+ assert.equal(parse("Restart the CPU collector",initial,[id]).intent,"help");
+});
