@@ -10962,7 +10962,7 @@ function OperationsDesk({ t, go, page }: { page: string; t: Translator; go: (pag
       <style>{opsStyle}</style>
       <div className="sixline">
         <span className="sixbadge">
-          ● {t("Lab · simulated devices", "Laboratuvar · örnek cihazlar")} · {"1.1.0-preview.5"}
+          ● {t("Lab · simulated devices", "Laboratuvar · örnek cihazlar")} · {"1.1.0-preview.6"}
         </span>
         <div className="sixg">
           <select
@@ -15071,7 +15071,7 @@ type RunRecord = {
   versions: Labels;
   snapshots: Record<string, Labels>;
 };
-const baseline: Labels = JSON.parse("{\"grafana\":\"13.3.2\",\"logs\":\"3.7.11\",\"metrics\":\"v1.157.0\",\"local\":\"1643806f19c1\",\"plugin\":\"1.1.0-preview.5\"}");
+const baseline: Labels = JSON.parse("{\"grafana\":\"13.3.2\",\"logs\":\"3.7.11\",\"metrics\":\"v1.157.0\",\"local\":\"1643806f19c1\",\"plugin\":\"1.1.0-preview.6\"}");
 const testNames: Record<string, [string, string]> = {
   ui: ["Interface and permissions", "Arayüz ve yetkiler"],
   backend: ["Go backend", "Go arka ucu"],

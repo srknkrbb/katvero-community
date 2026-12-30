@@ -24,7 +24,7 @@
     "NOTICES.txt"
   ],
   [
-    "cd28bf54f30998f3e3b381367c8289c73c8b48472dbedfe73901df4bfc35ed1a",
+    "d63c96d2e6f7338b0c5dc0e060ec213c975c34e6d975d8d67ec13475c0621d7e",
     "README.md"
   ],
   [
@@ -140,7 +140,7 @@
     "delivery/v1/loki.yaml"
   ],
   [
-    "5f01b936ae19fd051e8f678a44645d3f655394923da119124fc13cfb8051d582",
+    "d102a7aca478f2c8213fc3c39169b8102e1f50dc9e37da46a501c0a7642d2a42",
     "delivery/v1/manage.py"
   ],
   [
@@ -288,7 +288,7 @@
     "plugin/.npmrc"
   ],
   [
-    "4e46b1ff394fe7016fd64f98238b52b9b209bd1871bf95958d271c8aae61061a",
+    "4b7a6f1c0e8e6abd2479e2ef81a773251b9550ee243dd7fdfc1e39a59667e259",
     "plugin/CHANGELOG.md"
   ],
   [
@@ -304,7 +304,7 @@
     "plugin/NOTICES.txt"
   ],
   [
-    "868a7bf960f4529e2f8ae8a55edb5b67b0e4900dba072ed9cd5e30fa4f74a8bb",
+    "cf822c359939526e1c77b0c06a27eeb9601f4dd00cb2de80eedc3ccd90404e8a",
     "plugin/README.md"
   ],
   [
@@ -320,11 +320,11 @@
     "plugin/go.sum"
   ],
   [
-    "74c7362c85e426c6b9c0a4ecb9b97c8567711c6353112a64727b4ecc44f8af63",
+    "658fed5c788c3732cda9423cc44f3cee3e4a46037caaa35bcfff8e41c8214530",
     "plugin/package-lock.json"
   ],
   [
-    "0d9086fd6b016b4d88ad748cca0a0768167d5eb9debd607dcb777e4681b8fa77",
+    "0b9a52948936ff981784cf4c5c9748d3cdbc72d7829171ddbb179c211ab8deec",
     "plugin/package.json"
   ],
   [
@@ -348,7 +348,7 @@
     "plugin/src/decision.tsx"
   ],
   [
-    "a15acfb29d1dc67241e54cd3c8f67a3153aafd1729c05c6f506be9acecd115d8",
+    "e748f259877d6e2ac6b7d9d2f50d2907ed3489256b575467ae6fb4c217c2b2c7",
     "plugin/src/evidence.ts"
   ],
   [
@@ -360,7 +360,11 @@
     "plugin/src/img/office.jpg"
   ],
   [
-    "a8cb2f8227e22088882db1ac628d4a4b38cc139fd69a65eb63707f3191a491fb",
+    "938c032d012e994e59ca558cdf8afe2b67d718e11d1910b7e2f3711739642866",
+    "plugin/src/infrastructure.ts"
+  ],
+  [
+    "53aa9790478eb6b29d88f0f587e0c8dc6865baeb058c167c624fd50b6548984e",
     "plugin/src/module.tsx"
   ],
   [
@@ -408,15 +412,19 @@
     "plugin/src/panels.tsx"
   ],
   [
-    "dd67ab88e8fab47e048eb5b9b69d35ea0621a830c7c166ef1299280a6f590fdf",
+    "3b1073c7617940f9250615766719099f9b89166d98a9dbc6a4f7445ff2f2e740",
     "plugin/src/planner.tsx"
   ],
   [
-    "75a9565dbaddf6b2a8253b1208fc988186573b5ab287f8c32b8e8d6b971f6c79",
+    "f31c906a6270da34f5255600570c6a54fed65b5966cce9526330b6e3125862a6",
     "plugin/src/plugin.json"
   ],
   [
-    "39d785176e55fe5571ed4888c2484be9ee8462a67612882ad5593c44a20bee79",
+    "2f07e2507679d72100451e8ed04b65de073ffb44d94f30a87ee8e77cf9e4e87e",
+    "plugin/src/tree.tsx"
+  ],
+  [
+    "76007c5d3bfb8c3512117bf36a12ddde9a2c70468610586560a6f59927d69189",
     "plugin/src/workspace.tsx"
   ],
   [
@@ -426,6 +434,10 @@
   [
     "f1dd2e34ac74d8d8985ea75d3722877f5f233dbf2290e7f7b22551b44dca5f0a",
     "plugin/tests/evidence.test.mjs"
+  ],
+  [
+    "eb3d0c57b057578d8f825402806a9eaa4c7dab8eb2561af7ccf0978f3e743d48",
+    "plugin/tests/infrastructure.test.mjs"
   ],
   [
     "c063528e915d7699be2c3e965fe3451eba2d1642398143ac9991eb495cf21291",
@@ -484,7 +496,7 @@
     "service/cmd/plugin/assistant.go"
   ],
   [
-    "e59a235656ba30140a1980a59724c65922cb4a12ddff43c1fab7fc6ae80794b7",
+    "04f31b64ec6aea8120bd354975e7bb7d4dfd0bf9f11af16f3c212d31985435f2",
     "service/cmd/plugin/assistant_test.go"
   ],
   [
@@ -696,7 +708,7 @@
     "service/cmd/plugin/physical_test.go"
   ],
   [
-    "d78e54e428121cad55a89d1d2e02d0c15d8c5e454e205de2aa61b70eebeb5a9f",
+    "389f49778ad8b331e817b4aee14023a84a37627b0c01b2edc17f73b4e2e98840",
     "service/cmd/plugin/planning.go"
   ],
   [

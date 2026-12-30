@@ -8,8 +8,10 @@ import (
 	"strings"
 )
 
+type targetBinding struct{ Service, Instance string }
 type rackUnit struct {
-	HardwareRevision                    string `json:",omitempty"`
+	Bindings                            []targetBinding `json:",omitempty"`
+	HardwareRevision                    string          `json:",omitempty"`
 	Name, Model, Kind, Parent, Services string
 	U, Size                             int
 }
@@ -18,9 +20,14 @@ type cabinet struct {
 	Height  int
 	Devices []rackUnit
 }
-type planningCustomer struct {
+type datacenter struct {
 	Name  string
 	Racks []cabinet
+}
+type planningCustomer struct {
+	Datacenters []datacenter
+	Name        string
+	Racks       []cabinet `json:",omitempty"`
 }
 type capacityPlan struct {
 	Revision  int
@@ -42,49 +49,81 @@ func validPlan(p capacityPlan) bool {
 		set[k] = true
 		return true
 	}
+	targets := map[string]bool{}
 	for _, c := range p.Customers {
-		if !unique(names, c.Name) || c.Racks == nil || len(c.Racks) > 100 {
+		if !unique(names, c.Name) || c.Racks != nil || c.Datacenters == nil || len(c.Datacenters) > 100 {
 			return false
 		}
-		racks := map[string]bool{}
-		devices := map[string]bool{}
-		for _, r := range c.Racks {
-			if !unique(racks, r.Name) || r.Height < 1 || r.Height > 52 || r.Devices == nil || len(r.Devices) > 200 {
+		sites := map[string]bool{}
+		for _, dc := range c.Datacenters {
+			if !unique(sites, dc.Name) || dc.Racks == nil || len(dc.Racks) > 100 {
 				return false
 			}
-			var used [53]bool
-			hosts := map[string]bool{}
-			for _, d := range r.Devices {
-				if d.Kind == "Server" {
-					hosts[d.Name] = true
-				}
-			}
-			for _, d := range r.Devices {
-				if d.HardwareRevision != "" && (d.Kind == "VM" || !planText.MatchString(d.HardwareRevision)) {
+			racks := map[string]bool{}
+			devices := map[string]bool{}
+			for _, r := range dc.Racks {
+				if !unique(racks, r.Name) || r.Height < 1 || r.Height > 52 || r.Devices == nil || len(r.Devices) > 200 {
 					return false
 				}
-				if !unique(devices, d.Name) || !planText.MatchString(d.Model) || (d.Services != "" && !planText.MatchString(d.Services)) {
-					return false
+				var used [53]bool
+				hosts := map[string]bool{}
+				for _, d := range r.Devices {
+					if d.Kind == "Server" {
+						hosts[d.Name] = true
+					}
 				}
-				if d.Kind == "VM" {
-					if !hosts[d.Parent] || d.U != 0 || d.Size != 0 {
+				for _, d := range r.Devices {
+					services := map[string]bool{"": true}
+					for _, svc := range strings.Split(d.Services, ",") {
+						services[strings.TrimSpace(svc)] = true
+					}
+					for _, b := range d.Bindings {
+						if !services[b.Service] || !instanceLabel.MatchString(b.Instance) || targets[b.Instance] {
+							return false
+						}
+						targets[b.Instance] = true
+					}
+					if d.HardwareRevision != "" && (d.Kind == "VM" || !planText.MatchString(d.HardwareRevision)) {
 						return false
 					}
-					continue
-				}
-				if (d.Kind != "Server" && d.Kind != "Switch" && d.Kind != "Storage") || d.Parent != "" || d.U < 1 || d.Size < 1 || d.Size > 52 || d.U > r.Height-d.Size+1 {
-					return false
-				}
-				for u := d.U; u < d.U+d.Size; u++ {
-					if used[u] {
+					if !unique(devices, d.Name) || !planText.MatchString(d.Model) || (d.Services != "" && !planText.MatchString(d.Services)) {
 						return false
 					}
-					used[u] = true
+					if d.Kind == "VM" {
+						if !hosts[d.Parent] || d.U != 0 || d.Size != 0 {
+							return false
+						}
+						continue
+					}
+					if (d.Kind != "Server" && d.Kind != "Switch" && d.Kind != "Storage") || d.Parent != "" || d.U < 1 || d.Size < 1 || d.Size > 52 || d.U > r.Height-d.Size+1 {
+						return false
+					}
+					for u := d.U; u < d.U+d.Size; u++ {
+						if used[u] {
+							return false
+						}
+						used[u] = true
+					}
 				}
 			}
 		}
 	}
 	return true
+}
+
+var instanceLabel = regexp.MustCompile(`^[a-zA-Z0-9_.:\[\]-]{1,160}$`)
+
+func migratePlan(p *capacityPlan) {
+	for i := range p.Customers {
+		c := &p.Customers[i]
+		if c.Datacenters == nil {
+			c.Datacenters = []datacenter{}
+			if len(c.Racks) > 0 {
+				c.Datacenters = append(c.Datacenters, datacenter{"Unassigned", c.Racks})
+			}
+			c.Racks = nil
+		}
+	}
 }
 func servePlanning(w http.ResponseWriter, r *http.Request, dir string) {
 	if r.URL.RawQuery != "" || (r.Method != "GET" && r.Method != "POST") {
@@ -125,5 +164,6 @@ func servePlanning(w http.ResponseWriter, r *http.Request, dir string) {
 			return
 		}
 	}
+	migratePlan(&p)
 	json.NewEncoder(w).Encode(p)
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-preview.6
+
+- Navigate infrastructure by customer and datacenter. Scope Ask Katvero to explicitly linked descendants.
+
 ## 1.1.0-preview.5
 
 - Add an admin-managed local hardware panel catalog and exact rack face matching.

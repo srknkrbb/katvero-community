@@ -1,4 +1,4 @@
-# Katvero · Community 1.1.0-preview.5
+# Katvero · Community 1.1.0-preview.6
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -38,9 +38,13 @@ docker compose -f compose.yaml -f compose.local-ai.yaml up -d assistant katvero-
 
 The tested host is ARM64. Allow 5 GiB for inference. There is one inference slot. When it is busy, offline or exceeds 26 seconds, the workspace still displays the measured results. Hypotheses need human verification. Log matches and failed scrapes on the same instance in the same time window do not establish causation. Browser-provided counts are advisory. No commands or model-generated queries are executed.
 
-### Customers & racks
+### Infrastructure
 
-Admins can maintain a shared SQLite planning register with named customers, cabinets, U positions, generic front/rear diagrams and hosted VMs. Save each change before switching customers. This register does not change workspace access, connect networks or scope telemetry. Do not store credentials here. Open Hardware catalog to register a front or rear panel. The optional public search link sends manufacturer, model and side to Google only when clicked. Obtain permission before use. Upload a cropped JPEG or PNG without identifiers, enter a public HTTPS source without query parameters or Original, credit the owner and record the license. Approval is an operator attestation. Images are re-encoded to JPEG in local SQLite. Limits are 480 KB input, 150 KB after encoding, 100 panels and 3.2 MB for the serialized catalog.
+Select Customer → Datacenter → Rack → Device → VM → Service. Physical devices can also host services directly. Older racks appear under Unassigned until an admin names the datacenter. Services are comma-separated. Select a device, VM or service and link an observed Grafana instance. Each instance may be linked once across the register. Unlink before moving it. Use distinct instance labels across networks.
+
+Ask about scope opens Ask Katvero with the selected path and linked descendants. All seven queries constrain the instance label. A missing mapping or stale plan blocks scoped analysis. Changing selection clears the conversation. Use entire workspace explicitly to reset. The selection lasts for this page session. This is an operator filter within one Grafana organization, not a tenant authorization boundary. Inventory, discovery and other dashboards remain workspace-wide.
+
+Admins can maintain a shared SQLite planning register with named customers, cabinets, U positions, generic front/rear diagrams and hosted VMs. Save each change before switching customers. This register does not change workspace access or connect networks. Do not store credentials here. Open Hardware catalog to register a front or rear panel. The optional public search link sends manufacturer, model and side to Google only when clicked. Obtain permission before use. Upload a cropped JPEG or PNG without identifiers, enter a public HTTPS source without query parameters or Original, credit the owner and record the license. Approval is an operator attestation. Images are re-encoded to JPEG in local SQLite. Limits are 480 KB input, 150 KB after encoding, 100 panels and 3.2 MB for the serialized catalog.
 
 Use the catalog model selector in a device form or enter the exact manufacturer and model, hardware revision, type and height. Matching ignores case and repeated whitespace. Missing or ambiguous matches fall back to a labelled schematic. Removing a panel affects all plans without moving devices. The shared catalog is available only to workspace administrators.
 

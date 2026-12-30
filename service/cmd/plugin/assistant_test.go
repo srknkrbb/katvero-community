@@ -36,13 +36,14 @@ func TestLocalQwen(t *testing.T) {
 }
 func TestPlanningValidation(t *testing.T) {
 	d := rackUnit{Name: "A", Model: "Rack server", Kind: "Server", U: 2, Size: 2}
-	p := capacityPlan{Customers: []planningCustomer{{"Example", []cabinet{{"Rack", 4, []rackUnit{d}}}}}}
+	p := capacityPlan{Customers: []planningCustomer{{Name: "Example", Racks: []cabinet{{"Rack", 4, []rackUnit{d}}}}}}
+	migratePlan(&p)
 	if !validPlan(p) {
 		t.Fatal("valid rack")
 	}
 	d.Name = "B"
 	d.U = 3
-	r := &p.Customers[0].Racks[0]
+	r := &p.Customers[0].Datacenters[0].Racks[0]
 	r.Devices = append(r.Devices, d)
 	if validPlan(p) {
 		t.Fatal("overlap")
@@ -50,5 +51,27 @@ func TestPlanningValidation(t *testing.T) {
 	r.Devices[1].U = 4
 	if validPlan(p) {
 		t.Fatal("overflow")
+	}
+}
+func TestScopeIsolation(t *testing.T) {
+	d := rackUnit{Name: "os", Model: "M", Kind: "Server", U: 1, Size: 1, Services: "Web, DB", Bindings: []targetBinding{{"Web", "logs:3100"}}}
+	c := planningCustomer{Name: "A", Racks: []cabinet{{"Rack", 12, []rackUnit{d}}}}
+	p := capacityPlan{Customers: []planningCustomer{c}}
+	migratePlan(&p)
+	if !validPlan(p) || p.Customers[0].Datacenters[0].Name != "Unassigned" {
+		t.Fatal("legacy migration")
+	}
+	c.Name = "B"
+	p.Customers = append(p.Customers, c)
+	migratePlan(&p)
+	if validPlan(p) {
+		t.Fatal("shared target")
+	}
+	p.Customers = p.Customers[:1]
+	for _, bad := range []targetBinding{{"Mail", "logs:3100"}, {"Web", ".*"}, {"DB", "bad\"}"}} {
+		p.Customers[0].Datacenters[0].Racks[0].Devices[0].Bindings = []targetBinding{bad}
+		if validPlan(p) {
+			t.Fatal("invalid binding")
+		}
 	}
 }

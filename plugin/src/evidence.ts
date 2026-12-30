@@ -4,12 +4,30 @@ export type Result = Entry[] | null;
 export type Scope = 15 | 60 | 360 | 1440;
 type Vector = { metric: Record<string, string>; value: [number, string] };
 const path = "/api/datasources/proxy/uid/";
-export function queries(minutes: Scope) {
-  const logs = '{job="katvero"}';
+export function queries(minutes: Scope, instances?: string[]) {
+  if (
+    instances &&
+    (!instances.length ||
+      instances.some((v) => !/^[a-zA-Z0-9_.:\[\]-]{1,160}$/.test(v)))
+  )
+    throw Error("Missing or invalid target");
+  const selector = instances
+    ? instances.length === 1
+      ? "instance=" + JSON.stringify(instances[0])
+      : "instance=~" +
+        JSON.stringify(
+          instances
+            .map((v) => v.replace(/[.\[\]]/g, (c) => "\\" + c))
+            .join("|"),
+        )
+    : "";
+  const suffix = selector ? "," + selector : "";
+  const logs = '{job="katvero"' + suffix + "}";
+  const up = selector ? "up{" + selector + "}" : "up";
   return {
-    up: "up",
-    alerts: 'ALERTS{alertstate="firing"}',
-    failures: "min_over_time(up[" + minutes + "m])",
+    up,
+    alerts: 'ALERTS{alertstate="firing"' + suffix + "}",
+    failures: "min_over_time(" + up + "[" + minutes + "m])",
     logs:
       "sum by (instance) (count_over_time(" + logs + " [" + minutes + "m]))",
     refused:
@@ -34,12 +52,16 @@ export function queries(minutes: Scope) {
 }
 export type Source = keyof ReturnType<typeof queries>;
 export type Snapshot = Record<Source, Result> & {
+  instances?: string[];
   time: number;
   minutes: Scope;
 };
-export async function collect(minutes: Scope): Promise<Snapshot> {
+export async function collect(
+  minutes: Scope,
+  instances?: string[],
+): Promise<Snapshot> {
   const time = Date.now();
-  const expressions = queries(minutes);
+  const expressions = queries(minutes, instances);
   async function read(key: Source): Promise<Result> {
     const loki = ["logs", "errors", "refused", "timeouts"].includes(key);
     const url =
@@ -66,18 +88,23 @@ export async function collect(minutes: Scope): Promise<Snapshot> {
         !Array.isArray(body.data.result)
       )
         return null;
-      return body.data.result.map((item: Vector) => {
-        const m = item.metric;
-        const name = m.instance || m.host || m.job || "Unlabelled";
-        const value = Number(item.value[1]);
-        if (!Number.isFinite(value)) throw new Error("No data");
-        return {
-          name:
-            key === "alerts" ? (m.alertname || "Alert") + " · " + name : name,
-          value,
-          at: item.value[0],
-        };
-      });
+      return body.data.result
+        .filter(
+          (item: Vector) =>
+            !instances || instances.includes(item.metric.instance),
+        )
+        .map((item: Vector) => {
+          const m = item.metric;
+          const name = m.instance || m.host || m.job || "Unlabelled";
+          const value = Number(item.value[1]);
+          if (!Number.isFinite(value)) throw new Error("No data");
+          return {
+            name:
+              key === "alerts" ? (m.alertname || "Alert") + " · " + name : name,
+            value,
+            at: item.value[0],
+          };
+        });
     } catch {
       return null;
     } finally {
@@ -88,6 +115,7 @@ export async function collect(minutes: Scope): Promise<Snapshot> {
     await Promise.all((Object.keys(expressions) as Source[]).map(read));
   return {
     time,
+    instances,
     minutes,
     up,
     alerts,

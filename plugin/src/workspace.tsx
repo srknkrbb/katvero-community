@@ -1,3 +1,6 @@
+import { Focus } from "./infrastructure";
+import { treeStyle } from "./tree";
+import { officeAPI } from "./assistant";
 import { analyze, Insight, observations } from "./assistant";
 import { Planner } from "./planner";
 import * as React from "react";
@@ -21,10 +24,10 @@ const nav = [
   ["Operations", "chat", "Ask Katvero", "comment-alt"],
   ["Operations", "ai-live", "Incidents", "bell"],
   ["Operations", "office", "Topology", "cube"],
-  ["Infrastructure", "planning", "Customers & racks", "cube"],
-  ["Infrastructure", "msp", "Inventory", "database"],
-  ["Infrastructure", "discovery", "Discovery", "search"],
-  ["Infrastructure", "topology", "Connections", "share-alt"],
+  ["Assets", "planning", "Infrastructure", "cube"],
+  ["Assets", "msp", "Inventory", "database"],
+  ["Assets", "discovery", "Discovery", "search"],
+  ["Assets", "topology", "Connections", "share-alt"],
   ["Observability", "monitor-metrics", "Metrics", "graph-bar"],
   ["Observability", "monitor-logs", "Logs", "list-ul"],
   ["Observability", "monitor-alerts", "Alerts", "exclamation-triangle"],
@@ -122,6 +125,12 @@ function Answer({ turn }: { turn: Turn }) {
       ) : turn.ai === null ? (
         <p>Local analysis unavailable. Showing query results only.</p>
       ) : null}
+      {result.instances && (
+        <small>
+          Linked instances · {result.instances.join(" · ")} · Coverage depends
+          on available samples
+        </small>
+      )}
       <p>{answer}</p>
       {turn.ai && (
         <small>
@@ -134,8 +143,9 @@ function Answer({ turn }: { turn: Turn }) {
       {sources.length > 0 && (
         <>
           <small>
-            {ctx.target || "All targets"} ·{" "}
-            {clock(result.time - ctx.minutes * 60000)} – {clock(result.time)}{" "}
+            {ctx.target ||
+              (result.instances ? "All linked targets" : "All targets")}{" "}
+            · {clock(result.time - ctx.minutes * 60000)} – {clock(result.time)}{" "}
             local · {ctx.minutes === 1440 ? "24 hours" : duration(ctx.minutes)}
           </small>
           <details>
@@ -161,7 +171,7 @@ function Answer({ turn }: { turn: Turn }) {
                     : result[k]?.length + " series"}
                   {["up", "alerts"].includes(k) ? " · current" : ""}
                 </small>
-                <code>{queries(ctx.minutes)[k]}</code>
+                <code>{queries(ctx.minutes, result.instances)[k]}</code>
               </div>
             ))}
           </details>
@@ -190,6 +200,18 @@ export function Workspace({
   const [draft, edit] = React.useState("");
   const [busy, wait] = React.useState(false);
   const [mobile, toggle] = React.useState(false);
+  const [focus, setFocus] = React.useState<Focus>();
+  const [blocked, block] = React.useState("");
+  const epoch = React.useRef(0);
+  const choose = React.useCallback((next?: Focus) => {
+    epoch.current++;
+    setFocus(next);
+    pick("");
+    set(undefined);
+    remember([]);
+    edit("");
+    block("");
+  }, []);
   const [scope, pick] = React.useState("");
   const [refresh, reload] = React.useState(0);
   const input = React.useRef<HTMLInputElement>(null);
@@ -200,13 +222,21 @@ export function Workspace({
     chat = tab === "chat";
   const active = overview || chat;
   React.useEffect(() => {
-    if (!active) return;
+    if (!active || (focus && !focus.targets.length)) return;
     let stopped = false,
       loading = false;
     const poll = async () => {
       if (document.hidden || loading) return;
       loading = true;
-      const snap = await collect(minutes);
+      if (focus && !(await valid(focus))) {
+        if (!stopped) {
+          set(undefined);
+          remember([]);
+          block("Scope changed or unavailable. Reselect in Infrastructure.");
+        }
+        return;
+      }
+      const snap = await collect(minutes, focus?.targets);
       if (!stopped) set(snap);
       loading = false;
     };
@@ -218,7 +248,7 @@ export function Workspace({
       clearInterval(id);
       document.removeEventListener("visibilitychange", poll);
     };
-  }, [active, minutes, refresh]);
+  }, [active, minutes, refresh, focus]);
   React.useEffect(() => {
     if (chat) {
       bottom.current?.scrollIntoView({ block: "nearest" });
@@ -233,9 +263,22 @@ export function Workspace({
     toggle(false);
     go(id);
   };
+  async function valid(f: Focus) {
+    try {
+      const r = await fetch(officeAPI + "planning", { cache: "no-store" });
+      return r.ok && (await r.json()).Revision === f.revision;
+    } catch {
+      return false;
+    }
+  }
   async function ask(raw: string, target = scope) {
     const text = raw.trim();
     if (!text || busy) return;
+    const turnEpoch = epoch.current;
+    if (focus && (!focus.targets.length || blocked)) {
+      navigate("chat");
+      return;
+    }
     const last =
       turns.filter((t) => t.ctx.intent !== "help").slice(-1)[0]?.ctx || initial;
     const ctx = parse(text, { ...last, minutes, target }, targets);
@@ -247,12 +290,33 @@ export function Workspace({
     edit("");
     navigate("chat");
     try {
-      const result =
-        ctx.intent === "help" && snap ? snap : await collect(ctx.minutes);
+      if (focus && !(await valid(focus))) {
+        if (epoch.current === turnEpoch)
+          block("Scope changed or unavailable. Reselect in Infrastructure.");
+        return;
+      }
+      const result = await collect(ctx.minutes, focus?.targets);
+      if (epoch.current !== turnEpoch) return;
+      if (
+        focus &&
+        !(result.up?.length || result.logs?.length || result.alerts?.length)
+      ) {
+        block(
+          "No evidence for these linked targets. Verify the mapping or time range in Infrastructure.",
+        );
+        return;
+      }
       const ai =
         admin && ctx.intent !== "help"
           ? await analyze(text, result, ctx)
           : undefined;
+      if (epoch.current !== turnEpoch) return;
+      if (focus && !(await valid(focus))) {
+        if (epoch.current === turnEpoch)
+          block("Scope changed or unavailable. Reselect in Infrastructure.");
+        return;
+      }
+      if (epoch.current !== turnEpoch) return;
       remember((prev) => [...prev.slice(-11), { text, ctx, result, ai }]);
       if (ctx.intent !== "help") set(result);
     } finally {
@@ -312,7 +376,11 @@ export function Workspace({
       <button
         type="submit"
         aria-label="Send question"
-        disabled={busy || !draft.trim()}
+        disabled={
+          busy ||
+          !draft.trim() ||
+          (!!focus && (!focus.targets.length || !!blocked))
+        }
       >
         <Icon name="arrow-right" size="lg" />
       </button>
@@ -390,7 +458,11 @@ export function Workspace({
             {active ? (
               <>
                 <small>
-                  {snap ? "Updated " + clock(snap.time) : "Reading sources…"}
+                  {snap
+                    ? "Updated " + clock(snap.time)
+                    : focus && !focus.targets.length
+                      ? "No linked targets"
+                      : "Reading sources…"}
                 </small>
                 <select
                   aria-label="Time range"
@@ -418,10 +490,29 @@ export function Workspace({
             )}
           </div>
         </div>
+        <style>{treeStyle}</style>
+        {active && focus && (
+          <div className="infScope">
+            <b>{focus.path}</b>
+            <span>
+              {focus.level} · {focus.targets.length} linked
+            </span>
+            <button onClick={() => navigate("planning")}>Change scope</button>
+            <button disabled={busy} onClick={() => choose(undefined)}>
+              Use entire workspace
+            </button>
+          </div>
+        )}
+        {active && focus && (!focus.targets.length || blocked) && (
+          <p role="status">
+            {blocked ||
+              "No linked targets in this scope. Link a device or service in Infrastructure to ask a question."}
+          </p>
+        )}
         {!selected ? (
           <p>This page is unavailable for your role.</p>
         ) : tab === "planning" ? (
-          <Planner />
+          <Planner focus={focus} choose={choose} ask={() => navigate("chat")} />
         ) : active ? (
           <div className="kwbody">
             {overview && (
@@ -592,7 +683,9 @@ export function Workspace({
                     value={scope}
                     onChange={(e) => pick(e.target.value)}
                   >
-                    <option value="">All targets</option>
+                    <option value="">
+                      {focus ? "All linked targets" : "All targets"}
+                    </option>
                     {Array.from(
                       new Set([...targets, ...(scope ? [scope] : [])]),
                     ).map((t) => (

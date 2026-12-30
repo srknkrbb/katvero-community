@@ -3,18 +3,18 @@ import { matchPanel, Panel } from "./panelMatch";
 import { panelStyle } from "./workspaceStyle";
 import * as React from "react";
 import { officeAPI } from "./assistant";
-type Device = {
-  HardwareRevision?: string;
-  Name: string;
-  Kind: string;
-  Model: string;
-  Services: string;
-  U: number;
-  Size: number;
-  Parent: string;
-};
-type Rack = { Name: string; Height: number; Devices: Device[] };
-type Plan = { Revision: number; Customers: { Name: string; Racks: Rack[] }[] };
+import {
+  Device,
+  Rack,
+  Plan,
+  tree,
+  flatten,
+  Focus,
+  same,
+  Location,
+} from "./infrastructure";
+import { Tree } from "./tree";
+import { collect } from "./evidence";
 const blank: Device = {
   Name: "",
   Kind: "Server",
@@ -25,13 +25,33 @@ const blank: Device = {
   Parent: "",
 };
 const url = officeAPI + "planning";
-export function Planner() {
+export function Planner({
+  focus,
+  choose,
+  ask,
+}: {
+  focus?: Focus;
+  choose: (f: Focus | undefined) => void;
+  ask: () => void;
+}) {
+  const [location, locate] = React.useState<Location>(
+    focus || { ci: 0, si: -1, ri: -1, di: -1, service: "" },
+  );
+  const { ci, si, ri, di, service } = location;
+  const [observed, discover] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    void collect(15).then((s) =>
+      discover(
+        [
+          ...new Set([...(s.up || []), ...(s.logs || [])].map((x) => x.name)),
+        ].filter((t) => /^[a-zA-Z0-9_.:\[\]-]{1,160}$/.test(t)),
+      ),
+    );
+  }, []);
+
   const catalog = useCatalog(),
     items = catalog.list?.Items || [];
   const [plan, set] = React.useState<Plan>();
-  const [ci, customer] = React.useState(0),
-    [ri, rack] = React.useState(0),
-    [di, device] = React.useState(-1);
   const [rear, flip] = React.useState(false),
     [message, show] = React.useState("Loading plans…"),
     [busy, wait] = React.useState(false);
@@ -47,10 +67,23 @@ export function Planner() {
       })
       .catch(() => show("Cannot read plans. Reload to retry."));
   }, []);
+  React.useEffect(() => {
+    if (plan) choose(flatten(tree(plan)).find((x) => same(x, location)));
+  }, [plan, location, choose]);
   if (!plan) return <p>{message}</p>;
   const c = plan.Customers[ci],
-    r = c?.Racks[ri],
+    site = c?.Datacenters[si],
+    r = site?.Racks[ri],
     d = r?.Devices[di] || blank;
+  const nodes = tree(plan),
+    current = flatten(nodes).find((x) => same(x, location));
+  const descendants = (branches: typeof nodes): typeof nodes =>
+    branches.flatMap((b) => [b, ...descendants(b.children)]);
+  const children =
+    descendants(nodes).find((n) => same(n.focus, location))?.children || [];
+  const taken = new Set(nodes.flatMap((b) => b.focus.targets));
+  const free = observed.filter((t) => !taken.has(t));
+
   async function save(p: Plan, next: () => void) {
     wait(true);
     show("");
@@ -65,11 +98,13 @@ export function Planner() {
         show(
           res.status === 409
             ? "Plan changed elsewhere. Reload before editing."
-            : "Check unique names, model, host and available rack units. Use letters, numbers and basic punctuation.",
+            : "Check names, host, U positions and bindings. Unlink a service before renaming or removing it.",
         );
         return;
       }
-      set(await res.json());
+      const saved = await res.json();
+      set(saved);
+      choose(undefined);
       next();
       show("Plan saved");
     } catch {
@@ -78,11 +113,12 @@ export function Planner() {
       wait(false);
     }
   }
-  function select(i: number, j = 0) {
-    customer(i);
-    rack(j);
-    device(-1);
+  function select(i: number, j = -1) {
+    locate({ ci: i, si: j, ri: -1, di: -1, service: "" });
     show("");
+  }
+  function device(di: number) {
+    locate({ ...location, di, service: "" });
   }
   function form(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -91,26 +127,50 @@ export function Planner() {
       value = (k: string) => String(f.get(k) || "").trim();
     const p = structuredClone(plan),
       list = p.Customers,
-      group = list[ci]?.Racks,
+      sites = list[ci]?.Datacenters,
+      group = sites?.[si]?.Racks,
       cab = group?.[ri];
     const action = value("action"),
       Name = value("name");
     if (action === "customer") {
-      list.push({ Name, Racks: [] });
+      list.push({ Name, Datacenters: [] });
       void save(p, () => select(list.length - 1));
     }
     if (action === "rename") {
       list[ci].Name = Name;
-      void save(p, () => select(ci, ri));
+      void save(p, () => select(ci));
+    }
+    if (action === "site") {
+      sites.push({ Name, Racks: [] });
+      void save(p, () => select(ci, sites.length - 1));
+    }
+    if (action === "siteName") {
+      sites[si].Name = Name;
+      void save(p, () => select(ci, si));
+    }
+    if (action === "bind" || action === "unlink") {
+      const item = cab.Devices[di];
+      item.Bindings = (item.Bindings || []).filter(
+        (b) => b.Instance !== value("target"),
+      );
+      if (action === "bind")
+        item.Bindings.push({ Service: service, Instance: value("target") });
+      void save(p, () => {});
     }
     if (action === "rack") {
       group.push({ Name, Height: Number(value("height")), Devices: [] });
-      void save(p, () => select(ci, group.length - 1));
+      void save(p, () =>
+        locate({ ci, si, ri: group.length - 1, di: -1, service: "" }),
+      );
     }
     if (action === "unit") {
       const Kind = value("kind"),
         vm = Kind === "VM";
+      if (d.Name !== Name && d.Kind === "Server")
+        for (const vm of cab.Devices)
+          if (vm.Parent === d.Name) vm.Parent = Name;
       const item = {
+        Bindings: d.Bindings || [],
         Name,
         Kind,
         Model: value("model"),
@@ -121,156 +181,268 @@ export function Planner() {
         Size: vm ? 0 : Number(value("size")),
       };
       cab.Devices[di < 0 ? cab.Devices.length : di] = item;
-      void save(p, () => device(-1));
+      void save(p, () => device(di < 0 ? cab.Devices.length - 1 : di));
     }
   }
-  const info =
-    "Planning only · Monitoring and chat remain in the current Grafana workspace.";
   return (
     <div className="kwbody kplan">
       <style>{panelStyle}</style>
-      <p>{info}</p>
-      <CatalogEditor catalog={catalog} />
-      <fieldset disabled={busy} key={plan.Revision}>
-        <form onSubmit={form}>
-          <input type="hidden" name="action" value="customer" />
-          <input
-            aria-label="Customer name"
-            name="name"
-            required
-            placeholder="New customer name"
+      <div className="infLayout">
+        <aside className="infTree">
+          <h3>Explorer</h3>
+          <small>Numbers show linked targets</small>
+          <Tree
+            nodes={nodes}
+            current={current}
+            select={(n) => {
+              locate(n);
+              choose(n);
+              show("");
+            }}
           />
-          <button>Add customer</button>
-        </form>
-        {c && (
-          <form onSubmit={form} key={ci}>
-            <select
-              aria-label="Customer"
-              value={ci}
-              onChange={(e) => select(+e.target.value)}
-            >
-              {plan.Customers.map((x, i) => (
-                <option key={i} value={i}>
-                  {x.Name}
-                </option>
-              ))}
-            </select>
-            <input type="hidden" name="action" value="rename" />
-            <input
-              name="name"
-              aria-label="Edit customer name"
-              defaultValue={c.Name}
-              required
-            />
-            <button>Rename customer</button>
-          </form>
-        )}
-        {c && (
+          <details>
+            <summary>Unassigned targets ({free.length})</summary>
+            {free.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+          </details>
           <form onSubmit={form}>
-            {r && (
-              <select
-                aria-label="Rack"
-                value={ri}
-                onChange={(e) => select(ci, +e.target.value)}
-              >
-                {c.Racks.map((x, i) => (
-                  <option key={i} value={i}>
-                    {x.Name} · {x.Height}U
-                  </option>
-                ))}
-              </select>
-            )}
-            <input type="hidden" name="action" value="rack" />
-            <input name="name" required placeholder="Rack name" />
-            <label>
-              Height U{" "}
-              <input
-                type="number"
-                name="height"
-                defaultValue={42}
-                min={1}
-                max={52}
-                required
-              />
-            </label>
-            <button>Add rack</button>
+            <input type="hidden" name="action" value="customer" />
+            <input
+              aria-label="Customer name"
+              name="name"
+              required
+              placeholder="Customer name"
+            />
+            <button disabled={busy}>Add customer</button>
           </form>
-        )}
-        <div role="status">{message}</div>
-        {r && (
-          <div className="kpgrid">
-            <div>
-              <h4>
-                {c.Name} / {r.Name} ·{" "}
-                {r.Height - r.Devices.reduce((a, b) => a + b.Size, 0)}U free
-              </h4>
-              <div>
-                <button aria-pressed={!rear} onClick={() => flip(false)}>
-                  Front
-                </button>{" "}
-                <button aria-pressed={rear} onClick={() => flip(true)}>
-                  Rear
-                </button>{" "}
-                · {r.Devices.filter((x) => matchPanel(items, x, rear)).length}{" "}
-                photos ·{" "}
-                {
-                  r.Devices.filter(
-                    (x) => x.Kind !== "VM" && !matchPanel(items, x, rear),
-                  ).length
-                }{" "}
-                schematics
-              </div>
-              <div
-                className="cabinet"
-                style={{ gridTemplateRows: "repeat(" + r.Height + ",32px)" }}
+        </aside>
+        <section>
+          {current ? (
+            <div className="infScope">
+              <b>{current.path}</b>
+              <span>
+                {current.level} · {current.targets.length} linked
+              </span>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  choose(current);
+                  ask();
+                }}
               >
-                {Array.from({ length: r.Height }, (_, i) => (
-                  <div key={i} style={{ gridRow: i + 1 }}>
-                    {r.Height - i}
-                  </div>
-                ))}
-                {r.Devices.map(
-                  (v, i) =>
-                    v.Kind !== "VM" && (
-                      <button
-                        type="button"
-                        key={i}
-                        aria-pressed={di === i}
-                        title={v.Model}
-                        style={{
-                          gridRow:
-                            r.Height - v.U - v.Size + 2 + " / span " + v.Size,
-                        }}
-                        onClick={() => device(i)}
-                      >
-                        <Face d={v} items={items} rear={rear} />
-                      </button>
-                    ),
-                )}
-              </div>
+                Ask about scope
+              </button>
             </div>
-            <div>
-              <h4>Devices & virtual machines</h4>
-              {r.Devices.map((v, i) => (
-                <button className="kprow" key={i} onClick={() => device(i)}>
-                  {v.Kind === "VM"
-                    ? "VM on " + v.Parent
-                    : "U" + v.U + " · " + v.Kind}{" "}
-                  / {v.Name} · {v.Model} {v.Services && " · " + v.Services}
+          ) : (
+            <p>Select a customer or add one to begin.</p>
+          )}
+          {children.length > 0 && di < 0 && !r && (
+            <div
+              style={{
+                display: "flex",
+                gap: 8,
+                flexWrap: "wrap",
+                marginBottom: 12,
+              }}
+            >
+              {children.map((b, i) => (
+                <button key={i} onClick={() => locate(b.focus)}>
+                  <small>{b.focus.level}</small>
+                  <br />
+                  <strong>{b.label}</strong>
+                  <br />
+                  {b.focus.targets.length} linked
                 </button>
               ))}
-              <button onClick={() => device(-1)}>New device</button>
-              <DeviceForm
-                key={[ci, ri, di].join("-")}
-                d={d}
-                items={items}
-                rack={r}
-                form={form}
-              />
             </div>
-          </div>
-        )}
-      </fieldset>
+          )}
+          <fieldset
+            disabled={busy}
+            key={[plan.Revision, ci, si, ri, di, service].join(":")}
+          >
+            {c && (
+              <details open={!site}>
+                <summary>Manage customer & datacenters</summary>
+                <form onSubmit={form}>
+                  <input type="hidden" name="action" value="rename" />
+                  <input
+                    name="name"
+                    required
+                    aria-label="Edit customer name"
+                    defaultValue={c.Name}
+                  />
+                  <button>Rename customer</button>
+                </form>
+                <form onSubmit={form}>
+                  <input type="hidden" name="action" value="site" />
+                  <input name="name" required placeholder="Datacenter name" />
+                  <button>Add datacenter</button>
+                </form>
+                {site && (
+                  <form onSubmit={form}>
+                    <input type="hidden" name="action" value="siteName" />
+                    <input
+                      name="name"
+                      required
+                      aria-label="Edit datacenter name"
+                      defaultValue={site.Name}
+                    />
+                    <button>Rename datacenter</button>
+                  </form>
+                )}
+              </details>
+            )}
+            {site && (
+              <details open={!r}>
+                <summary>Rack planning · {site.Name}</summary>
+                <form onSubmit={form}>
+                  <input type="hidden" name="action" value="rack" />
+                  <input name="name" required placeholder="Rack name" />
+                  <label>
+                    Height U{" "}
+                    <input
+                      name="height"
+                      type="number"
+                      defaultValue={42}
+                      min={1}
+                      max={52}
+                      required
+                    />
+                  </label>
+                  <button>Add rack</button>
+                </form>
+              </details>
+            )}
+            <div role="status">{message}</div>
+            {current && (
+              <p>
+                {current.targets.join(" · ") ||
+                  "No monitoring targets linked. Select a device, VM or service to link one."}
+              </p>
+            )}
+            {di >= 0 && r && (
+              <div>
+                <h3>
+                  {service || d.Name} · {d.Model}
+                </h3>
+                {(d.Bindings || [])
+                  .filter((b) => b.Service === service)
+                  .map((b) => (
+                    <form key={b.Instance} onSubmit={form}>
+                      <input type="hidden" name="action" value="unlink" />
+                      <input type="hidden" name="target" value={b.Instance} />
+                      <button>Unlink {b.Instance}</button>
+                    </form>
+                  ))}
+                {free.length > 0 && (
+                  <form onSubmit={form}>
+                    <input type="hidden" name="action" value="bind" />
+                    <select
+                      required
+                      name="target"
+                      aria-label="Monitoring target"
+                      defaultValue=""
+                    >
+                      <option value="">Select an unassigned target</option>
+                      {free.map((t) => (
+                        <option key={t}>{t}</option>
+                      ))}
+                    </select>
+                    <button>Link target</button>
+                  </form>
+                )}
+                <small>
+                  Link only verified instance labels. This filters evidence
+                  within the shared workspace.
+                </small>
+              </div>
+            )}
+            {r && (
+              <div className="kpgrid">
+                <div>
+                  <h4>
+                    {site?.Name} / {r.Name} ·{" "}
+                    {r.Height - r.Devices.reduce((a, b) => a + b.Size, 0)}U free
+                  </h4>
+                  <div>
+                    <button aria-pressed={!rear} onClick={() => flip(false)}>
+                      Front
+                    </button>{" "}
+                    <button aria-pressed={rear} onClick={() => flip(true)}>
+                      Rear
+                    </button>{" "}
+                    ·{" "}
+                    {r.Devices.filter((x) => matchPanel(items, x, rear)).length}{" "}
+                    photos ·{" "}
+                    {
+                      r.Devices.filter(
+                        (x) => x.Kind !== "VM" && !matchPanel(items, x, rear),
+                      ).length
+                    }{" "}
+                    schematics
+                  </div>
+                  <div
+                    className="cabinet"
+                    style={{
+                      gridTemplateRows: "repeat(" + r.Height + ",32px)",
+                    }}
+                  >
+                    {Array.from({ length: r.Height }, (_, i) => (
+                      <div key={i} style={{ gridRow: i + 1 }}>
+                        {r.Height - i}
+                      </div>
+                    ))}
+                    {r.Devices.map(
+                      (v, i) =>
+                        v.Kind !== "VM" && (
+                          <button
+                            type="button"
+                            key={i}
+                            aria-pressed={di === i}
+                            title={v.Model}
+                            style={{
+                              gridRow:
+                                r.Height -
+                                v.U -
+                                v.Size +
+                                2 +
+                                " / span " +
+                                v.Size,
+                            }}
+                            onClick={() => device(i)}
+                          >
+                            <Face d={v} items={items} rear={rear} />
+                          </button>
+                        ),
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <h4>Devices & virtual machines</h4>
+                  {r.Devices.map((v, i) => (
+                    <button className="kprow" key={i} onClick={() => device(i)}>
+                      {v.Kind === "VM"
+                        ? "VM on " + v.Parent
+                        : "U" + v.U + " · " + v.Kind}{" "}
+                      / {v.Name} · {v.Model} {v.Services && " · " + v.Services}
+                    </button>
+                  ))}
+                  <button onClick={() => device(-1)}>New device</button>
+                  <DeviceForm
+                    key={[ci, ri, di].join("-")}
+                    d={d}
+                    items={items}
+                    rack={r}
+                    form={form}
+                  />
+                </div>
+              </div>
+            )}
+          </fieldset>
+          <CatalogEditor catalog={catalog} />
+        </section>
+      </div>
     </div>
   );
 }
@@ -353,7 +525,11 @@ function DeviceForm({
           )}
         </>
       )}
-      <input placeholder="Services" name="services" defaultValue={d.Services} />
+      <input
+        placeholder="Services, comma separated"
+        name="services"
+        defaultValue={d.Services}
+      />
       {kind === "VM" ? (
         <select name="parent" required defaultValue={d.Parent}>
           <option value="">Select host</option>
