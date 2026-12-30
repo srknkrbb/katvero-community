@@ -52,6 +52,7 @@ export function queries(minutes: Scope, instances?: string[]) {
 }
 export type Source = keyof ReturnType<typeof queries>;
 export type Snapshot = Record<Source, Result> & {
+  expressions?: Record<Source, string>;
   instances?: string[];
   time: number;
   minutes: Scope;
@@ -147,8 +148,18 @@ export function parse(text: string, last: Context, targets: string[]): Context {
   const tokens = question
     .split(/[^a-z0-9_.:-]+/)
     .map((v) => v.replace(/\.$/, ""));
-  const match = targets.find((t) => tokens.includes(t.toLowerCase()));
-  const s = match ? question.replace(match.toLowerCase(), "") : question;
+  const exact = targets.find((t) => tokens.includes(t.toLowerCase()));
+  const candidates = targets.filter(
+    (t) =>
+      t.startsWith("kvc:") && tokens.includes(t.split(":").slice(3).join(":")),
+  );
+  const match = exact || (candidates.length === 1 ? candidates[0] : undefined);
+  const s = match
+    ? question.replace(
+        exact ? match.toLowerCase() : match.split(":").slice(3).join(":"),
+        "",
+      )
+    : question;
   const period = s.match(
     /\b(15|60|1|6|24)\s*(min(?:ute)?s?|m|dk|dakika|h(?:ou)?rs?|hours?|h|saat)\b/,
   );

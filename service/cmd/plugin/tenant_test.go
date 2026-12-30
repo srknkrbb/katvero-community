@@ -61,3 +61,23 @@ func TestTenantSecurity(t *testing.T) {
 		}
 	}
 }
+
+func TestCollectorOwnership(t *testing.T) {
+	for _, test := range []struct {
+		id  string
+		org int64
+		ok  bool
+	}{
+		{"kvc:3:local:192.168.1.10:8080", 3, true},
+		{"kvc:5:local:192.168.1.10:8080", 3, false},
+		{"kvc:5:local:192.168.1.10:8080", 5, true},
+		{"kvc:5:local:192.168.1.10:8080", 0, true},
+		{"kvc:05:local:192.168.1.10:8080", 5, false},
+		{"kvc:3:local:192.168.1.10:0", 3, false},
+		{"kvc:3:local:127.0.0.1:8080", 3, false},
+	} {
+		if edgeOwner(test.id, test.org) != test.ok {
+			t.Fatal(test.id)
+		}
+	}
+}

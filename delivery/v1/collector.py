@@ -66,6 +66,7 @@ def sources():
         m=r['metric']
         instance=m.get('instance','')
         if not instance:continue
+        if instance.startswith("kvc:"):continue  # Edge intake publishes its own scoped logs.
         site=CFG['sites'].get(m.get('site',''),m.get('site') or 'primary')
         if site not in ('primary','drc'):raise ValueError('site mapping required')
         managed=m.get('katvero_service','') if CFG['local'] and m.get('job')=='kv_'+m.get('katvero_service','') else ''

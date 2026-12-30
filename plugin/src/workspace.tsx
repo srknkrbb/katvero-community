@@ -173,7 +173,10 @@ function Answer({ turn }: { turn: Turn }) {
                     : result[k]?.length + " series"}
                   {["up", "alerts"].includes(k) ? " · current" : ""}
                 </small>
-                <code>{queries(ctx.minutes, result.instances)[k]}</code>
+                <code>
+                  {result.expressions?.[k] ??
+                    queries(ctx.minutes, result.instances)[k]}
+                </code>
               </div>
             ))}
           </details>
@@ -344,6 +347,18 @@ export function Workspace({
       ) {
         block(
           "No evidence for these linked targets. Verify the mapping or time range in Infrastructure.",
+        );
+        return;
+      }
+      const stale = result.instances?.filter(
+        (t) =>
+          t.startsWith("kvc:") &&
+          (!ctx.target || ctx.target === t) &&
+          !result.up?.some((row) => row.name === t),
+      );
+      if (stale?.length) {
+        block(
+          "No current Collector sample. Check the connection and refresh the scope.",
         );
         return;
       }

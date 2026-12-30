@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0-preview.9
+
+- Connect outbound Katvero Collectors through mutual TLS and scope Ask Katvero to isolated endpoints.
+
+## 1.1.0-preview.8
+
+- Bind overlapping private addresses to their customer organization and collector identity.
+
 ## 1.1.0-preview.7
 
 - Isolate customer viewers by Grafana organization and restrict evidence to server-authorized targets.

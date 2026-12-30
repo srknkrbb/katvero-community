@@ -82,7 +82,11 @@ export function Planner({
   const children =
     descendants(nodes).find((n) => same(n.focus, location))?.children || [];
   const taken = new Set(nodes.flatMap((b) => b.focus.targets));
-  const free = observed.filter((t) => !taken.has(t));
+  const free = observed.filter(
+    (t) =>
+      !taken.has(t) &&
+      (!t.startsWith("kvc:") || t.startsWith("kvc:" + c?.GrafanaOrg + ":")),
+  );
 
   async function save(p: Plan, next: () => void) {
     wait(true);

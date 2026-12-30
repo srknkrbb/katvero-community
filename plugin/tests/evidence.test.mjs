@@ -54,3 +54,11 @@ test("matching errors and failed scrapes are limited to the selected instance", 
   );
   assert.equal(parse("errors on logs:31001", initial, targets).intent, "help");
 });
+test("same endpoint resolves only within a unique collector scope", () => {
+  const a = "kvc:3:local:192.168.1.10:8080",
+    b = "kvc:5:local:192.168.1.10:8080";
+  const q = "Check logs for 192.168.1.10:8080";
+  assert.equal(parse(q, initial, [a]).target, a);
+  assert.equal(parse(q, initial, [b]).target, b);
+  assert.equal(parse(q, initial, [a, b]).intent, "help");
+});

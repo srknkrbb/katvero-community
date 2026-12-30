@@ -4,7 +4,9 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/netip"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -86,7 +88,7 @@ func validPlan(p capacityPlan) bool {
 						services[strings.TrimSpace(svc)] = true
 					}
 					for _, b := range d.Bindings {
-						if !services[b.Service] || !instanceLabel.MatchString(b.Instance) || targets[b.Instance] {
+						if !edgeOwner(b.Instance, c.GrafanaOrg) || !services[b.Service] || !instanceLabel.MatchString(b.Instance) || targets[b.Instance] {
 							return false
 						}
 						targets[b.Instance] = true
@@ -117,6 +119,24 @@ func validPlan(p capacityPlan) bool {
 		}
 	}
 	return true
+}
+
+var collectorName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+
+func edgeOwner(instance string, org int64) bool {
+	if !strings.HasPrefix(instance, "kvc:") {
+		return true
+	}
+	parts := strings.SplitN(instance, ":", 4)
+	if len(parts) != 4 || !collectorName.MatchString(parts[2]) {
+		return false
+	}
+	id, e := strconv.ParseInt(parts[1], 10, 32)
+	if e != nil || id < 2 || strconv.FormatInt(id, 10) != parts[1] || org != 0 && id != org {
+		return false
+	}
+	target, e := netip.ParseAddrPort(parts[3])
+	return e == nil && target.Addr().Is4() && target.Addr().IsPrivate() && target.Port() > 0 && target.String() == parts[3]
 }
 
 var instanceLabel = regexp.MustCompile(`^[a-zA-Z0-9_.:\[\]-]{1,160}$`)

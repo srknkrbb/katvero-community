@@ -1,0 +1,17 @@
+services:
+  intake:
+    image: katvero-preview/intake:1.1.0-preview.9
+    build:
+      context: ./delivery/edge
+      target: intake
+    volumes:
+      - ${KATVERO_INTAKE_IDENTITY:?Set intake identity directory}:/identity:ro
+    ports:
+      - "${KATVERO_INTAKE_BIND:-127.0.0.1}:9443:9443"
+    networks: [edge, observe]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 96
+    mem_limit: 128m

@@ -1,4 +1,4 @@
-# Katvero · Community 1.1.0-preview.7
+# Katvero · Community 1.1.0-preview.9
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -44,7 +44,24 @@ Organization 1 is the trusted operator workspace. Never enroll customers there. 
 
 From a trusted ephemeral administration container on the private bridge run `python3 delivery/v1/customer_org.py` with CUSTOMER_ORG set to the numeric organization ID. Mount the current Grafana admin password file at /run/secrets/admin and the read-only apiaccess volume at /run/katvero-auth. The script verifies the membership and empty data sources before configuring a distinct plugin key. Re-provision after rotating the bridge key. In Infrastructure select the customer, expand Manage customer & datacenters, enter that organization ID and save access. Clear the field to revoke access. Never recycle customer identifiers or instance labels.
 
-The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Do not onboard overlapping labels from independent networks. Sessions recheck plan access on focus and every 15 seconds.
+The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Use the certificate-bound Collector below for overlapping private addresses. Never bind an unqualified shared endpoint as a local target. Sessions recheck plan access on focus and every 15 seconds.
+
+### Katvero Collector · Preview 8 and 9
+
+The optional edge service runs one outbound TCP health check per explicitly registered private IPv4 endpoint every ten seconds. It sends only the target and a bounded status over TLS 1.3 with mutual authentication. No shell, remote administration, inbound customer listener, scanning or credential attempts. A successful connection establishes port reachability only.
+
+1. Issue a server certificate with a DNS SAN matching the intake hostname and a separate client certificate per collector. Use a dedicated trust chain. Keep the CA signing key offline. Place ca.pem, cert.pem, key.pem and config.json in each separate identity directory outside the repository. Grant read access only to the service UID (472 by default). Never mount another customer's private key.
+2. At the center, configure the authorized clients. The sha256 value is the lowercase SHA-256 digest of the DER client certificate. Each (org, collector) pair and fingerprint must be unique. Use the Grafana organization IDs actually assigned. A sample intake config follows.
+
+```json
+{"clients":[{"org":3,"collector":"branch","sha256":"<64 lowercase hex digits>","targets":["192.168.1.10:8080"]}]}
+```
+
+3. Set KATVERO_INTAKE_IDENTITY and run `docker compose -f compose.yaml -f compose.intake.yaml up -d --build intake` in the existing project. The default bind is loopback. For a separately authorized private deployment set KATVERO_INTAKE_BIND to the specific private interface and restrict TCP 9443 to your collectors. Restart intake after changing registrations or revoking a certificate.
+4. At each site configure `{"central":"https://intake.example.invalid:9443","targets":["192.168.1.10:8080"]}` with the actual private hostname. Use the same target list as its registration. Set KATVERO_COLLECTOR_IDENTITY and run `docker compose -f compose.collector.yaml up -d --build`. The agent has no published ports.
+5. Assign the customer organization in Infrastructure, then link the observed instance to a device or service. The receiver derives `kvc:<org>:<collector>:<ip>:<port>` from the authenticated identity and target allowlist. Customer queries require that identity and return only scoped series. An ambiguous short address needs an explicit scope. Missing recent samples block a fresh diagnosis after 90 seconds. Retain unique collector identifiers when replacing networks to avoid reusing history.
+
+The intake emits an up gauge to VictoriaMetrics and a synthetic TCP status event to Loki. It does not forward application logs or buffer observations during network loss. Store writes are independent. A failed delivery is reported and the next sample retries connectivity. Test with disposable data before any deployment.
 
 ### Infrastructure
 

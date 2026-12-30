@@ -75,3 +75,12 @@ func TestScopeIsolation(t *testing.T) {
 		}
 	}
 }
+
+func TestRefusalUnits(t *testing.T) {
+	n, count := 1, 15
+	a := diagnosisReply{"1 refusal", "Verify the listener."}
+	groundRefusals(observation{Minutes: 30, Targets: &n, DownNow: &n, Refused: &count}, &a)
+	if !strings.Contains(a.Hypothesis, "30 minutes: 15.") || !strings.Contains(a.Hypothesis, "1 of 1") || a.Recommendation != "Verify the listener." {
+		t.Fatal(a)
+	}
+}

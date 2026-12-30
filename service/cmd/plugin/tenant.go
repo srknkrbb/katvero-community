@@ -97,7 +97,7 @@ func tenantRoute(w http.ResponseWriter, r *http.Request, org int64, route, dir s
 			w.WriteHeader(403)
 			return
 		}
-		result := tenantSnapshot(r.Context(), q)
+		result := tenantSnapshot(r.Context(), q, org)
 		if current, ok := readTenant(dir, org); !ok || current.Revision != p.Revision {
 			w.WriteHeader(403)
 			return
@@ -169,19 +169,37 @@ func fetchCounts(ctx context.Context, loki bool, expr string, at int64, allowed 
 	}
 	return rows
 }
-func tenantSnapshot(ctx context.Context, q evidenceRequest) map[string]any {
+func tenantSnapshot(ctx context.Context, q evidenceRequest, org int64) map[string]any {
 	at := time.Now().Unix()
 	out := map[string]any{"minutes": q.Minutes, "time": at * 1000, "instances": q.Instances}
 	allowed := map[string]bool{}
 	parts := []string{}
+	edge := 0
 	for _, id := range q.Instances {
+		if strings.HasPrefix(id, "kvc:") {
+			edge++
+		}
 		allowed[id] = true
 		parts = append(parts, regexp.QuoteMeta(id))
 	}
 	sel := "instance=~" + strconv.Quote(strings.Join(parts, "|"))
+	if edge > 0 {
+		label := strconv.FormatInt(org, 10)
+		if edge == len(q.Instances) {
+			sel += ",katvero_org=" + strconv.Quote(label)
+		} else {
+			sel += ",katvero_org=~" + strconv.Quote(label+"|")
+		}
+	} else {
+		sel += `,katvero_org=""`
+	}
 	window := "[" + strconv.Itoa(q.Minutes) + "m]"
 	up := "up{" + sel + "}"
-	queries := map[string]string{"up": up, "failures": "min_over_time(" + up + window + ")", "alerts": `ALERTS{alertstate="firing",` + sel + "}"}
+	current := up
+	if edge > 0 {
+		current = "last_over_time(" + up + "[90s])"
+	}
+	queries := map[string]string{"up": current, "failures": "min_over_time(" + up + window + ")", "alerts": `ALERTS{alertstate="firing",` + sel + "}"}
 	for k, pat := range map[string]string{"logs": "", "refused": "connection refused|econnrefused", "timeouts": "timeout|timed out", "errors": "error|failed|failure|fatal|scrape down|timeout|timed out|connection refused|econnrefused"} {
 		filter := ""
 		if pat != "" {
@@ -189,6 +207,7 @@ func tenantSnapshot(ctx context.Context, q evidenceRequest) map[string]any {
 		}
 		queries[k] = `sum by (instance) (count_over_time({job="katvero",` + sel + "}" + filter + " " + window + "))"
 	}
+	out["expressions"] = queries
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	for key, expr := range queries {

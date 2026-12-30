@@ -24,7 +24,7 @@
     "NOTICES.txt"
   ],
   [
-    "e35a93474c13f5e235d43b44a6310d3de802122f16a5e5aa20185347c3a08c3b",
+    "ea7be5b763ab3b4161209d8725bb62a820e04638da5a0cfcff8639142d511006",
     "README.md"
   ],
   [
@@ -44,12 +44,44 @@
     "build-bao.sh"
   ],
   [
+    "c46a2b68b1e28024fe4fe18a07079f7c20d5b9688c8c6b1f433b90c345e7e4e8",
+    "compose.collector.yaml"
+  ],
+  [
+    "223754cdcfdb5239f66a3edcf63fbe7cd7c2ed50efa6046185a7e05608a3fba8",
+    "compose.intake.yaml"
+  ],
+  [
     "31eb7fed16c5d2c544e157005dbeb896de7759e02a2704e6eeb4937e9cf18c2b",
     "compose.local-ai.yaml"
   ],
   [
     "c1e3a1b9ada723c79dd571282a9872208a7d52c48e4bbe4ec06307b59e1fee02",
     "compose.yaml"
+  ],
+  [
+    "082e30c59cdc657a6170cad44b78406a55b12622e5a06596c78cbb39a8755f7a",
+    "delivery/edge/.dockerignore"
+  ],
+  [
+    "b69eb9ca924d28fbed9c12a1f0bdffee78ec84ef75f481903b9f251ce6dee731",
+    "delivery/edge/Dockerfile"
+  ],
+  [
+    "a5e8bb65b3eb8ca47939572fc31732c3a974efdd3f6594c88dead932b43287ac",
+    "delivery/edge/agent.py"
+  ],
+  [
+    "791e7948dce02652dc3dd156c2591c53ce3b12eb0541255214035ba6c69003b5",
+    "delivery/edge/common.py"
+  ],
+  [
+    "37e43816ce6798557fd35745b7a19499a924544b443faff01873ac29b78f926d",
+    "delivery/edge/intake.py"
+  ],
+  [
+    "45449d31d957f2b9f7828c0d826536e0de06582ae29f8e37317b8f484ca7f9fb",
+    "delivery/edge/test_edge.py"
   ],
   [
     "f6e097c0d6f15bf56898160fbc044966d115ae00d4da12899da1e20e82fee444",
@@ -64,7 +96,7 @@
     "delivery/v1/bootstrap.py"
   ],
   [
-    "818ba20bc03247c1a6665fc68d7ea5e056f8c64a41331fee97c47ffefbd672e8",
+    "048cf24b8203a9181b76ec56f74f86b8fe4cbfd5f40c4c2568f025ced4bd51f8",
     "delivery/v1/collector.py"
   ],
   [
@@ -144,7 +176,7 @@
     "delivery/v1/loki.yaml"
   ],
   [
-    "394bfd4c74b1b6c7fb2bede4fa5d610c250987499428a0eb6f7307b2fd21ea98",
+    "0cc4237b119d9ce54963b25695d21125a65b6a101ffb66dbb319a10d50034f0b",
     "delivery/v1/manage.py"
   ],
   [
@@ -292,7 +324,7 @@
     "plugin/.npmrc"
   ],
   [
-    "add378f654b26cede0e86b6e3709ca9483bad119399f556e835b2b381dfc86cb",
+    "47bf369b58661f86075d686fcf2786e757128831fd76c0e3b48e4960e648492a",
     "plugin/CHANGELOG.md"
   ],
   [
@@ -308,7 +340,7 @@
     "plugin/NOTICES.txt"
   ],
   [
-    "58b44f285b6c274779d0406fbb4042646036bab6733921e99d7c74bd8a8f7f99",
+    "ff7d0043fdc253bf6c2830dec1b3f6d4527746a8eb189be1e62268fa8828470d",
     "plugin/README.md"
   ],
   [
@@ -324,11 +356,11 @@
     "plugin/go.sum"
   ],
   [
-    "ccdb920ac1c02028c48d08d5f263506b02336268b1c11f7de06b14c82ba99321",
+    "af0c47550ff211f479fb7e5e9fe26c9acc94752626bed104a554a8425e47365a",
     "plugin/package-lock.json"
   ],
   [
-    "ad36d0d1e631d4a8facab54b3184400f00a55e007ecb0d2bf1d479818c8b48f4",
+    "1c1c96a7ef1b4985dd897cfa0a9001ddce86471d88ce30ade07cf7f20fbcea6e",
     "plugin/package.json"
   ],
   [
@@ -348,7 +380,7 @@
     "plugin/src/assistant.ts"
   ],
   [
-    "b10c2edfa1578c439e32634105eda901373ddd2a33478ec74bb1d989231efc58",
+    "5b809d6239694c6a1c055eaf8444a6161e775af4f98cba04ed8a48fd7500931e",
     "plugin/src/customer.tsx"
   ],
   [
@@ -356,7 +388,7 @@
     "plugin/src/decision.tsx"
   ],
   [
-    "e748f259877d6e2ac6b7d9d2f50d2907ed3489256b575467ae6fb4c217c2b2c7",
+    "59bfa82e3e1309d8778b3a35af96ac0fdeb0e9002a20665371d8b6f2506ba038",
     "plugin/src/evidence.ts"
   ],
   [
@@ -372,7 +404,7 @@
     "plugin/src/infrastructure.ts"
   ],
   [
-    "e776c5b38c062534d2da58e292385069824fe848164ee1464059b4e1f04847d2",
+    "217a4abb25aeb31812f29383ab82aaa688e549b953c97fcceef9981d78a6f765",
     "plugin/src/module.tsx"
   ],
   [
@@ -420,11 +452,11 @@
     "plugin/src/panels.tsx"
   ],
   [
-    "409446f5b6229f9e80af2c4bcdfb495623913dd88e8c4cf13c82118a77e17dc0",
+    "f92b9ba1b88807029a73e878f8b95a4e76807a6cbefe1f3b5f385206ebf4dc3f",
     "plugin/src/planner.tsx"
   ],
   [
-    "60f7c1ab4a29bd91229d1afa4197cf1cb470876f360039a48c3c8a1d7c181aa7",
+    "026c945aa4912796f7e0f25cc2721a89ead838baa9a63020f781722d96982315",
     "plugin/src/plugin.json"
   ],
   [
@@ -432,7 +464,7 @@
     "plugin/src/tree.tsx"
   ],
   [
-    "eaa499f82ed05af4628098f3e007a7533365a4d19d83aca4bb3e3ee1a1062b7e",
+    "f9a41b2c9c1b92d71289b9518ed3940397013d4785e18cec20f333140021af5d",
     "plugin/src/workspace.tsx"
   ],
   [
@@ -440,7 +472,7 @@
     "plugin/src/workspaceStyle.ts"
   ],
   [
-    "f1dd2e34ac74d8d8985ea75d3722877f5f233dbf2290e7f7b22551b44dca5f0a",
+    "79fff04148e39dae468dc75a0993f8b31136bc2fb19ebaaaefde835b2b9b1894",
     "plugin/tests/evidence.test.mjs"
   ],
   [
@@ -500,11 +532,11 @@
     "service/cmd/plugin/assets.go"
   ],
   [
-    "2dea9c371427f7660acfcbf693585288e0e3907d5c69a74786d231a99a03ad76",
+    "73a592e2fda41ea4d62d0ef94cd588e24298d2ec6daabe032ac47698accbc3c6",
     "service/cmd/plugin/assistant.go"
   ],
   [
-    "04f31b64ec6aea8120bd354975e7bb7d4dfd0bf9f11af16f3c212d31985435f2",
+    "17074411354a314417958b8702302477097e6473937b128b957253304315c232",
     "service/cmd/plugin/assistant_test.go"
   ],
   [
@@ -716,7 +748,7 @@
     "service/cmd/plugin/physical_test.go"
   ],
   [
-    "0d2b0fc5a877ca70daa0c6c96e5adaef3e16250b0a32fd91d61e008410e209e0",
+    "74491f242ce59ea4051b26ca9136e3e000df0d8c4fc56fb456043e179c93136d",
     "service/cmd/plugin/planning.go"
   ],
   [
@@ -832,11 +864,11 @@
     "service/cmd/plugin/telemetry_test.go"
   ],
   [
-    "605f99918ab679269d2bf110de220cb238a5d8aa4da60a07dec4ce30ab21601f",
+    "b55be961a45faa2cc1235856ea447ed06dd6d27ac494a646ba403fa32bdbf9b5",
     "service/cmd/plugin/tenant.go"
   ],
   [
-    "d86b1cc126197c014856f928806637490d11d055de202a7405bd2579f5c124d1",
+    "52ac58d7b331b13ee688f8c17a7b7344a73090c187869e5703d849dc7c7c81e4",
     "service/cmd/plugin/tenant_test.go"
   ],
   [
@@ -952,7 +984,7 @@
     "source_bundle.py"
   ],
   [
-    "7dc57f5c6659b65e5649ca04c6b5de74726f49ba09a2ecd7801b39e0fc0d1037",
+    "8f7fd01cd8af2320825298c03392ad16831dfc5f886d69d8e7e5e2661bcfd580",
     "test.sh"
   ]
 ]

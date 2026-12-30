@@ -66,7 +66,14 @@ export function CustomerView({
           <p>{current.targets.length} linked targets</p>
           {current.targets.map((v) => (
             <div className="infScope" key={v}>
-              {v}
+              {v.startsWith("kvc:") ? (
+                <>
+                  <b>{v.split(":").slice(3).join(":")}</b>
+                  <span>Collector · {v.split(":")[2]}</span>
+                </>
+              ) : (
+                v
+              )}
             </div>
           ))}
           {!current.targets.length && (
