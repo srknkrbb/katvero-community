@@ -1,0 +1,8 @@
+# Third-party rights
+
+AGPL-3.0-only is scoped to original Katvero contributions. External programs, assets and notices retain their licenses. The release candidate ships source, not service binaries.
+
+- dependencies.json lists 72 distinct linked plugin Go modules and 128 npm lock entries. NOTICES.txt collects the corresponding Go notices and notices for the 15 packages contributing code to the Office browser bundle. The Fiber license comes from the upstream v8.18.0 tag. The webgl-constants 1.1.1 tarball includes an MIT LICENSE, verified by digest and included in NOTICES.txt despite missing lockfile metadata. The esbuild output showed no included bytes from it. Do not redistribute node_modules. Recheck on every dependency change.
+- Kenney Furniture Kit models are CC0. The original notice is in plugin/dev/office/models/License.txt.
+- [OpenBao](https://github.com/openbao/openbao/tree/d4c90227aed1b223f313500d5aaccef7c39fdc3f) uses MPL-2.0. The modified build recipe dated 2026-12-30 is in build-bao.sh. It also changes two Go files from [Okta v2.20.0](https://github.com/okta/okta-sdk-golang/tree/v2.20.0) under its own license. Preserve notices and provide corresponding sources and changes when distributing binaries.
+- [Grafana and Loki](https://grafana.com/licensing/) include AGPL components. Ansible Core is GPL-3.0-or-later and VictoriaMetrics community is Apache-2.0. These run separately. The Dockerfile defines the actual build inputs. Nginx, Python, Alpine, Go, Node and their packages retain independent terms. A full per-image SBOM, license review and source provision are required before offering images. No trademark rights are granted.

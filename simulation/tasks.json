@@ -1,0 +1,71 @@
+{
+  "metric_scope": {
+    "name": "Metrik kapsamı",
+    "categories": [
+      "windows",
+      "vm",
+      "device"
+    ],
+    "field": "metric",
+    "risk": "low",
+    "verify": "Ölçüm ve hedef etiketlerinin kapsamını doğrula.",
+    "depends": [],
+    "order": 0
+  },
+  "onboarding_scope": {
+    "name": "Windows otomasyon kapsamı",
+    "categories": [
+      "windows"
+    ],
+    "field": "onboarding",
+    "risk": "medium",
+    "verify": "Katılım denetimi ve erişim önkoşullarını kontrol et.",
+    "depends": [
+      "metric_scope"
+    ],
+    "order": 1
+  },
+  "channel_scope": {
+    "name": "Windows log kanalları",
+    "categories": [
+      "windows"
+    ],
+    "field": "logs",
+    "risk": "medium",
+    "verify": "Application, System ve Security olaylarını ayrı ayrı kontrol et.",
+    "depends": [
+      "onboarding_scope"
+    ],
+    "order": 2
+  },
+  "log_scope": {
+    "name": "VM ve cihaz logları",
+    "categories": [
+      "vm",
+      "device"
+    ],
+    "field": "logs",
+    "risk": "medium",
+    "verify": "Önce beklenen log kaynağını ve sessiz çalışma aralığını doğrula.",
+    "depends": [
+      "metric_scope"
+    ],
+    "order": 3
+  },
+  "rule_scope": {
+    "name": "Alarm kuralı eşleşmesi",
+    "categories": [
+      "windows",
+      "vm",
+      "device"
+    ],
+    "field": "rules",
+    "risk": "high",
+    "verify": "Genel kuralları ve hedef etiketlerini kontrol et. Mevcut eşikleri koru.",
+    "depends": [
+      "channel_scope",
+      "log_scope"
+    ],
+    "order": 4
+  }
+}
