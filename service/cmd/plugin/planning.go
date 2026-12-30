@@ -9,6 +9,7 @@ import (
 )
 
 type rackUnit struct {
+	HardwareRevision                    string `json:",omitempty"`
 	Name, Model, Kind, Parent, Services string
 	U, Size                             int
 }
@@ -59,6 +60,9 @@ func validPlan(p capacityPlan) bool {
 				}
 			}
 			for _, d := range r.Devices {
+				if d.HardwareRevision != "" && (d.Kind == "VM" || !planText.MatchString(d.HardwareRevision)) {
+					return false
+				}
 				if !unique(devices, d.Name) || !planText.MatchString(d.Model) || (d.Services != "" && !planText.MatchString(d.Services)) {
 					return false
 				}

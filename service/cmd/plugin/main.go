@@ -165,9 +165,9 @@ func (p *Plugin) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	if inventoryDir != "" {
         route := strings.TrimPrefix(r.URL.Path, "/")
-        if route=="api/office/analyze" || route=="api/office/planning" {
+        if route=="api/office/analyze" || route=="api/office/planning" || route=="api/office/panels" {
             if pc.User.Role!="Admin" || !p.canMSP(pc.User.Login,"Viewer") {w.WriteHeader(403);return}
-            if route=="api/office/analyze" {serveAnalysis(w,r)} else {servePlanning(w,r,productionDir)}
+            if route=="api/office/analyze" {serveAnalysis(w,r)} else if route=="api/office/panels" {servePanels(w,r,productionDir)} else {servePlanning(w,r,productionDir)}
             return
         }
         if route=="api/office/setup" {p.control(w,r,pc.User.Login,pc.User.Role);return}

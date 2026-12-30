@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-preview.5
+
+- Add an admin-managed local hardware panel catalog and exact rack face matching.
+
 ## 1.1.0-preview.4
 
 - Add optional local inference for Ask Katvero and an administrative customer and rack planner.

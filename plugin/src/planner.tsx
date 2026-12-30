@@ -1,6 +1,10 @@
+import { CatalogEditor, Face, useCatalog } from "./panels";
+import { matchPanel, Panel } from "./panelMatch";
+import { panelStyle } from "./workspaceStyle";
 import * as React from "react";
 import { officeAPI } from "./assistant";
 type Device = {
+  HardwareRevision?: string;
   Name: string;
   Kind: string;
   Model: string;
@@ -22,6 +26,8 @@ const blank: Device = {
 };
 const url = officeAPI + "planning";
 export function Planner() {
+  const catalog = useCatalog(),
+    items = catalog.list?.Items || [];
   const [plan, set] = React.useState<Plan>();
   const [ci, customer] = React.useState(0),
     [ri, rack] = React.useState(0),
@@ -108,6 +114,7 @@ export function Planner() {
         Name,
         Kind,
         Model: value("model"),
+        HardwareRevision: vm ? "" : value("revision"),
         Services: value("services"),
         Parent: vm ? value("parent") : "",
         U: vm ? 0 : Number(value("u")),
@@ -121,7 +128,9 @@ export function Planner() {
     "Planning only · Monitoring and chat remain in the current Grafana workspace.";
   return (
     <div className="kwbody kplan">
+      <style>{panelStyle}</style>
       <p>{info}</p>
+      <CatalogEditor catalog={catalog} />
       <fieldset disabled={busy} key={plan.Revision}>
         <form onSubmit={form}>
           <input type="hidden" name="action" value="customer" />
@@ -202,7 +211,14 @@ export function Planner() {
                 <button aria-pressed={rear} onClick={() => flip(true)}>
                   Rear
                 </button>{" "}
-                · Schematic
+                · {r.Devices.filter((x) => matchPanel(items, x, rear)).length}{" "}
+                photos ·{" "}
+                {
+                  r.Devices.filter(
+                    (x) => x.Kind !== "VM" && !matchPanel(items, x, rear),
+                  ).length
+                }{" "}
+                schematics
               </div>
               <div
                 className="cabinet"
@@ -227,18 +243,7 @@ export function Planner() {
                         }}
                         onClick={() => device(i)}
                       >
-                        <span>
-                          {v.Name} · {v.Model}
-                        </span>
-                        <span
-                          className={
-                            rear
-                              ? "power"
-                              : v.Kind === "Switch"
-                                ? "ports"
-                                : "bays"
-                          }
-                        />
+                        <Face d={v} items={items} rear={rear} />
                       </button>
                     ),
                 )}
@@ -258,6 +263,7 @@ export function Planner() {
               <DeviceForm
                 key={[ci, ri, di].join("-")}
                 d={d}
+                items={items}
                 rack={r}
                 form={form}
               />
@@ -270,18 +276,33 @@ export function Planner() {
 }
 function DeviceForm({
   d,
+  items,
   rack,
   form,
 }: {
   d: Device;
+  items: Panel[];
   rack: Rack;
   form: React.FormEventHandler<HTMLFormElement>;
 }) {
   const [kind, set] = React.useState(d.Kind);
+  const [model, change] = React.useState(d.Model),
+    [revision, rev] = React.useState(d.HardwareRevision || ""),
+    [size, resize] = React.useState(String(d.Size || 1));
+  const options = items.filter((p) => p.Kind === kind);
+
   return (
     <form onSubmit={form}>
       <input type="hidden" name="action" value="unit" />
-      <select name="kind" value={kind} onChange={(e) => set(e.target.value)}>
+      <select
+        name="kind"
+        value={kind}
+        onChange={(e) => {
+          set(e.target.value);
+          change("");
+          rev("");
+        }}
+      >
         {["Server", "Switch", "Storage", "VM"].map((k) => (
           <option key={k}>{k}</option>
         ))}
@@ -296,8 +317,42 @@ function DeviceForm({
         placeholder={kind === "VM" ? "Operating system" : "Brand and model"}
         name="model"
         required
-        defaultValue={d.Model}
+        value={model}
+        onChange={(e) => {
+          change(e.target.value);
+          rev("");
+        }}
       />
+      {kind !== "VM" && (
+        <>
+          <input
+            name="revision"
+            placeholder="Hardware revision"
+            value={revision}
+            onChange={(e) => rev(e.target.value)}
+          />
+          {options.length > 0 && (
+            <select
+              aria-label="Choose hardware"
+              value=""
+              onChange={(e) => {
+                if (!e.target.value) return;
+                const p = options[Number(e.target.value)];
+                change(p.Vendor + " " + p.Model);
+                rev(p.Revision);
+                resize(String(p.Units));
+              }}
+            >
+              <option value="">Use catalog model…</option>
+              {options.map((p, i) => (
+                <option key={i} value={i}>
+                  {p.Vendor} {p.Model} · {p.Revision} · {p.Units}U · {p.Side}
+                </option>
+              ))}
+            </select>
+          )}
+        </>
+      )}
       <input placeholder="Services" name="services" defaultValue={d.Services} />
       {kind === "VM" ? (
         <select name="parent" required defaultValue={d.Parent}>
@@ -327,7 +382,8 @@ function DeviceForm({
               required
               min={1}
               max={rack.Height}
-              defaultValue={d.Size || 1}
+              value={size}
+              onChange={(e) => resize(e.target.value)}
             />
           </label>
         </>

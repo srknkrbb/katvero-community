@@ -78,3 +78,19 @@ export const rackStyle = `
 .cabinet .ports{background:repeating-linear-gradient(90deg,#0a1019 0 7px,#97acc4 7px 9px);border-block:3px solid #697b8e}
 .cabinet .power{background:radial-gradient(circle,#0b1722 30%,#63809c 35%,#0c1523 50%) 0 0/24px 24px;border-right:24px double #718096}
 `;
+export const panelStyle=`
+.kw .kpLibrary {padding:16px;border:1px solid #324560;border-radius:12px;background:#101d2d;margin-bottom:14px}
+.kw .kpLibrary summary{cursor:pointer;color:#78dfd0;font-weight:600}
+.kw .kpLibrary small{display:block;color:#a7bdd6;overflow-wrap:anywhere}
+.kw .kpLibrary a{color:#8bd6ff;text-decoration:underline}
+.kw .kpPhoto{margin:14px 0;background:#081323;border-radius:8px;padding:12px}
+.kw .kpPhoto img{display:block;max-width:100%;max-height:120px;margin-bottom:8px}
+.kw .kplan .cabinet button{position:relative;padding:1px 5px}
+.kw .kpFace{display:flex;width:100%;height:100%;gap:2px;background:#273341;border-inline:5px double #748599;padding:2px}
+.kw .kpFace i{flex:1;background:repeating-linear-gradient(90deg,#0a0c13 0 2px,#36424f 2px 4px);border:1px solid #556575;border-top:4px solid #172331;box-shadow:inset 0 -3px #142431}
+.kw .kpFace.Switch i{background:#050c11;border:2px solid #8595a6;border-bottom:3px dotted #dfb454}
+.kw .kpFace.back i{background:radial-gradient(circle,#8799ab 5%,#0c1621 12%,#283745 29%,#080d14 48%,#42526a 51%,#1b2938 57%) center/38px 38px;border:1px solid #51667d}
+.kw .kpFace em{width:10%;background:radial-gradient(circle,#54fac8 1px,#192734 2px) 0 0/9px 10px}
+.kw .kpTag{position:absolute;left:10px;bottom:3px;background:#030910e8;color:white;font-size:11px;padding:1px 6px;border-radius:3px;max-width:92%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.kw .cabinet button:hover .kpTag{opacity:0}
+`

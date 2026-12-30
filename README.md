@@ -1,4 +1,4 @@
-# Katvero · Community 1.1.0-preview.4
+# Katvero · Community 1.1.0-preview.5
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -40,7 +40,9 @@ The tested host is ARM64. Allow 5 GiB for inference. There is one inference slot
 
 ### Customers & racks
 
-Admins can maintain a shared SQLite planning register with named customers, cabinets, U positions, generic front/rear diagrams and hosted VMs. Save each change before switching customers. This register does not change workspace access, connect networks or scope telemetry. Do not store credentials here. For future product images use an approved local catalog keyed by vendor, model, revision and panel side, with attribution and redistribution rights. Keep the schematic fallback when identity or rights are uncertain.
+Admins can maintain a shared SQLite planning register with named customers, cabinets, U positions, generic front/rear diagrams and hosted VMs. Save each change before switching customers. This register does not change workspace access, connect networks or scope telemetry. Do not store credentials here. Open Hardware catalog to register a front or rear panel. The optional public search link sends manufacturer, model and side to Google only when clicked. Obtain permission before use. Upload a cropped JPEG or PNG without identifiers, enter a public HTTPS source without query parameters or Original, credit the owner and record the license. Approval is an operator attestation. Images are re-encoded to JPEG in local SQLite. Limits are 480 KB input, 150 KB after encoding, 100 panels and 3.2 MB for the serialized catalog.
+
+Use the catalog model selector in a device form or enter the exact manufacturer and model, hardware revision, type and height. Matching ignores case and repeated whitespace. Missing or ambiguous matches fall back to a labelled schematic. Removing a panel affects all plans without moving devices. The shared catalog is available only to workspace administrators.
 
 ## Local verification
 
