@@ -1,3 +1,5 @@
+import {askOperator, DecisionHost} from "./decision";
+import * as scene from "./office/scene";
 import * as React from "react";
 import { AppPlugin } from "@grafana/data";
 import { getBackendSrv } from "@grafana/runtime";
@@ -81,7 +83,7 @@ const trAdvice: Record<string, string> = {
 const taskSource: Record<
   string,
   { name: string; verify: string; risk: string; depends: string[] }
-> = JSON.parse("__SB_TASK_CATALOG__");
+> = JSON.parse("{\n  \"metric_scope\": {\n    \"name\": \"Metrik kapsam\u0131\",\n    \"categories\": [\n      \"windows\",\n      \"vm\",\n      \"device\"\n    ],\n    \"field\": \"metric\",\n    \"risk\": \"low\",\n    \"verify\": \"\u00d6l\u00e7\u00fcm ve hedef etiketlerinin kapsam\u0131n\u0131 do\u011frula.\",\n    \"depends\": [],\n    \"order\": 0\n  },\n  \"onboarding_scope\": {\n    \"name\": \"Windows otomasyon kapsam\u0131\",\n    \"categories\": [\n      \"windows\"\n    ],\n    \"field\": \"onboarding\",\n    \"risk\": \"medium\",\n    \"verify\": \"Kat\u0131l\u0131m denetimi ve eri\u015fim \u00f6nko\u015fullar\u0131n\u0131 kontrol et.\",\n    \"depends\": [\n      \"metric_scope\"\n    ],\n    \"order\": 1\n  },\n  \"channel_scope\": {\n    \"name\": \"Windows log kanallar\u0131\",\n    \"categories\": [\n      \"windows\"\n    ],\n    \"field\": \"logs\",\n    \"risk\": \"medium\",\n    \"verify\": \"Application, System ve Security olaylar\u0131n\u0131 ayr\u0131 ayr\u0131 kontrol et.\",\n    \"depends\": [\n      \"onboarding_scope\"\n    ],\n    \"order\": 2\n  },\n  \"log_scope\": {\n    \"name\": \"VM ve cihaz loglar\u0131\",\n    \"categories\": [\n      \"vm\",\n      \"device\"\n    ],\n    \"field\": \"logs\",\n    \"risk\": \"medium\",\n    \"verify\": \"\u00d6nce beklenen log kayna\u011f\u0131n\u0131 ve sessiz \u00e7al\u0131\u015fma aral\u0131\u011f\u0131n\u0131 do\u011frula.\",\n    \"depends\": [\n      \"metric_scope\"\n    ],\n    \"order\": 3\n  },\n  \"rule_scope\": {\n    \"name\": \"Alarm kural\u0131 e\u015fle\u015fmesi\",\n    \"categories\": [\n      \"windows\",\n      \"vm\",\n      \"device\"\n    ],\n    \"field\": \"rules\",\n    \"risk\": \"high\",\n    \"verify\": \"Genel kurallar\u0131 ve hedef etiketlerini kontrol et. Mevcut e\u015fikleri koru.\",\n    \"depends\": [\n      \"channel_scope\",\n      \"log_scope\"\n    ],\n    \"order\": 4\n  }\n}\n");
 type Plan = {
   ID: string;
   Zone: string;
@@ -193,7 +195,7 @@ function OrganizationCenter({
   async function select(m: Membership) {
     if (busy || m.orgId === org.id || !memberships.includes(m)) return;
     if (
-      !window.confirm(
+      !await askOperator(
         t(
           "Switch organization and reload Katvero? Unsaved edits will be lost.",
           "Organizasyon değiştirilip Katvero yeniden yüklensin mi? Kaydedilmemiş değişiklikler kaybolur.",
@@ -7662,33 +7664,6 @@ function FlowExplorer({
     </>
   );
 }
-function OfflineFlowMap({ snapshot }: { snapshot: FlowWindow }) {
-  const [tr, change] = React.useState(true);
-  const t: Translator = (a, b) => (tr ? b : a);
-  return (
-    <div className="sb kf">
-      <style>{css + layout}</style>
-      <div className="kat" style={{ display: "block" }}>
-        <div className="content">
-          <div className="headline">
-            <h2>Katvero · Akvorado</h2>
-            <span className="mode">
-              {t(
-                "Offline lab · Read only",
-                "Çevrimdışı laboratuvar · Salt okunur",
-              )}
-            </span>
-            <button onClick={() => change(!tr)}>
-              {tr ? "English" : "Türkçe"}
-            </button>
-          </div>
-          <FlowLab initial={snapshot} t={t} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function FleetTraffic({
   data,
   visible,
@@ -10986,7 +10961,7 @@ function OperationsDesk({ t, go, page }: { page: string; t: Translator; go: (pag
       <style>{opsStyle}</style>
       <div className="sixline">
         <span className="sixbadge">
-          ● {t("Lab · simulated devices", "Laboratuvar · örnek cihazlar")} · {"__KV_RELEASE__"}
+          ● {t("Lab · simulated devices", "Laboratuvar · örnek cihazlar")} · {"1.0.1"}
         </span>
         <div className="sixg">
           <select
@@ -13509,7 +13484,7 @@ function Connections({
     const data = id === "metrics" || id === "logs";
     if (
       !data &&
-      !window.confirm(
+      !await askOperator(
         t(
           "Send a synthetic test to the provisioned model? Cloud requests may incur charges.",
           "Tanımlı modele örnek test gönderilsin mi? Bulut çağrısı ücretli olabilir.",
@@ -14451,10 +14426,10 @@ function Settings({
         </button>
         <button
           disabled={saving}
-          onClick={() => {
+          onClick={async () => {
             if (
               !dirty ||
-              window.confirm(
+              await askOperator(
                 t(
                   "Discard edits and reload?",
                   "Düzenlemeler bırakılsın ve kayıtlar yenilensin mi?",
@@ -14589,9 +14564,9 @@ function Settings({
                         {i > 0 && (!access||access.editor) && (
                           <button
                             disabled={saving}
-                            onClick={() => {
+                            onClick={async () => {
                               if (
-                                window.confirm(
+                                await askOperator(
                                   t(
                                     "Replace the draft with this version and save a new revision?",
                                     "Taslak bu sürümle değiştirilsin ve yeni kayıt oluşturulsun mu?",
@@ -15095,7 +15070,7 @@ type RunRecord = {
   versions: Labels;
   snapshots: Record<string, Labels>;
 };
-const baseline: Labels = JSON.parse("__KV_BASELINE__");
+const baseline: Labels = JSON.parse("{\"grafana\":\"13.3.2\",\"logs\":\"3.7.11\",\"metrics\":\"v1.157.0\",\"local\":\"1643806f19c1\",\"plugin\":\"1.0.1\"}");
 const testNames: Record<string, [string, string]> = {
   ui: ["Interface and permissions", "Arayüz ve yetkiler"],
   backend: ["Go backend", "Go arka ucu"],
@@ -18108,9 +18083,9 @@ function LabAdvice({ t, c }: { t: Translator; c: Failure }) {
                 {!!c.recovered && !result.confirmed && (
                   <button
                     disabled={busy || failed}
-                    onClick={() => {
+                    onClick={async () => {
                       if (
-                        window.confirm(
+                        await askOperator(
                           t(
                             "Record this as the one helpful action for this occurrence?",
                             "Bu tekrar için tek faydalı çözüm olarak kaydedilsin mi?",
@@ -18133,9 +18108,9 @@ function LabAdvice({ t, c }: { t: Translator; c: Failure }) {
             !result.confirmed && (
               <button
                 disabled={busy || failed}
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
+                    await askOperator(
                       t(
                         "Record that none of the suggestions helped? This is final.",
                         "Hiçbir önerinin yardımcı olmadığını kaydetmek istiyor musunuz? Karar değiştirilemez.",
@@ -18902,12 +18877,12 @@ function Katvero({
       fail(true);
     }
   }
-  function vote(p: Plan, approve: boolean) {
+  async function vote(p: Plan, approve: boolean) {
     if (
       !session ||
       !p.CanVote ||
       initial ||
-      !window.confirm(
+      !await askOperator(
         (approve
           ? t("Approve review", "İncelemeyi onayla")
           : t("Reject review", "İncelemeyi reddet")) +
@@ -19812,7 +19787,7 @@ const catalog: {
     string,
     { site: string; kind: string; state: string; current: Manifest }
   >;
-} = JSON.parse("__SB_SIMULATION_CATALOG__");
+} = JSON.parse("{\n  \"version\": \"0.5.2\",\n  \"profiles\": {\n    \"windows_logs\": {\n      \"name\": \"Windows \u00b7 Alloy\",\n      \"kind\": \"windows\",\n      \"desired\": {\"agent\": \"alloy\", \"channels\": [\"Application\", \"Security\", \"System\"]},\n      \"verify\": \"windows_channels\"\n    },\n    \"vm_metrics\": {\n      \"name\": \"VMware \u00b7 VM metrics\",\n      \"kind\": \"vm\",\n      \"desired\": {\"metrics\": [\"cpu\", \"memory\", \"power\"]},\n      \"verify\": \"vm_series\"\n    },\n    \"device_logs\": {\n      \"name\": \"Network \u00b7 Syslog\",\n      \"kind\": \"switch\",\n      \"desired\": {\"collector\": \"alloy\", \"source_label\": true},\n      \"verify\": \"log_source\"\n    }\n  },\n  \"fixtures\": {\n    \"lab-win-01\": {\"site\":\"primary\",\"kind\":\"windows\",\"state\":\"ready\",\"current\":{\"agent\":\"alloy\",\"channels\":[\"Application\",\"System\"]}},\n    \"lab-win-02\": {\"site\":\"drc\",\"kind\":\"windows\",\"state\":\"ready\",\"current\":{\"agent\":\"alloy\",\"channels\":[\"Application\",\"Security\",\"System\"]}},\n    \"lab-vm-01\": {\"site\":\"primary\",\"kind\":\"vm\",\"state\":\"ready\",\"current\":{\"metrics\":[\"power\"]}},\n    \"lab-switch-01\": {\"site\":\"drc\",\"kind\":\"switch\",\"state\":\"ready\",\"current\":{\"collector\":\"alloy\",\"source_label\":false}},\n    \"lab-unknown-01\": {\"site\":\"primary\",\"kind\":\"unknown\",\"state\":\"unverified\",\"current\":{}},\n    \"lab-offline-01\": {\"site\":\"drc\",\"kind\":\"vm\",\"state\":\"offline\",\"current\":{}},\n    \"lab-held-01\": {\"site\":\"primary\",\"kind\":\"windows\",\"state\":\"held\",\"current\":{}}\n  }\n}\n");
 
 function Simulation({ tr, start }: { tr: boolean; start: string }) {
   const t = (en: string, turkish: string) => (tr ? turkish : en);
@@ -20108,7 +20083,7 @@ function Cases({
   async function verify(item: Incident, action: string) {
     if (offline) return;
     if (
-      !window.confirm(
+      !await askOperator(
         action === "none"
           ? t(
               "Record that none of these checks helped?",
@@ -20384,7 +20359,7 @@ function Cases({
 }
 // END KATVERO
 function Root() {
-  return <Katvero tr={navigator.language.startsWith("tr")} />;
+  return <><DecisionHost/><Katvero tr={navigator.language.startsWith("tr")} /></>;
 }
 export const plugin = new AppPlugin().setRootPage(Root);
 
@@ -20705,7 +20680,8 @@ function OfficeHost({ t }: { t: Translator }) {
     </section>
   );
 }
-declare function officeBundle(): {
+function officeBundle() {return scene as unknown as OfficeModule;}
+type OfficeModule = {
   mountHall: (
     el: HTMLElement,
     get: () => Promise<unknown>,

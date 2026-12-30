@@ -120,7 +120,6 @@ COPY --from=prom-ui /src/dist/ /usr/share/grafana/data/plugins-bundled/prometheu
 COPY --from=prom-go /out/ /usr/share/grafana/data/plugins-bundled/prometheus/
 COPY --from=prom-source /src/LICENSE /usr/share/grafana/data/plugins-bundled/prometheus/LICENSE
 COPY --chmod=0755 grafana-start.sh /katvero-start.sh
-COPY --chmod=0755 msp.json /run/katvero-msp.json
 USER 472:472
 LABEL org.opencontainers.image.title="katvero-grafana" org.opencontainers.image.version="1.1.0-lab.3"
 
@@ -128,3 +127,10 @@ FROM runtime AS receiver
 COPY --chmod=0755 discovery/receiver.py /app/receiver.py
 USER 472:472
 LABEL org.opencontainers.image.title="katvero-receiver" org.opencontainers.image.version="1.1.0-lab.3"
+
+FROM scratch AS api
+ARG TARGETARCH
+COPY --chmod=0555 bundle/api-${TARGETARCH} /katvero-api
+COPY --chmod=0555 msp.json /run/katvero-msp.json
+USER 472:472
+ENTRYPOINT ["/katvero-api"]

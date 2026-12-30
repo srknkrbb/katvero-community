@@ -1,4 +1,4 @@
-"""Katvero management plane. Only the Grafana backend shares this local socket."""
+"""Katvero management plane. Only the Katvero API shares this local socket."""
 import secrets,re,sys,os,ssl,socket,socketserver,http.server,sqlite3,time,json,tomllib,copy,ipaddress,smtplib
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -209,7 +209,7 @@ def managed_files(s):
     src=s['cfg'].get('sources',{})
     if not src:return {}
     targets=[dict(targets=[t['address']],labels=dict(site=t['site'],kind='server')) for t in src['targets']]
-    return {'targets':(Path('/targets/katvero.json'),targets),'heading':(Path('/auth/workspace'),src['workspace'])}
+    return {'targets':(Path('/targets/katvero.json'),targets),'heading':(Path('/api-access/workspace'),src['workspace'])}
 
 def missing(s):
     return [k for k,(p,_) in managed_files(s).items() if not p.exists() and not p.is_symlink()]
@@ -230,7 +230,7 @@ def project(s,apply=(),initial=False):
     changed=write(Path('/auth/ldap.pem'),ca.get('ad',''))
     if ca.get('ad'):
         ldap=co.ldap(c['ad'],keys['ad'],s['org'],True).replace('/run/katvero-ca.pem','/run/katvero-auth/ldap.pem')
-    write(Path('/auth/readers.json'),s.get('readers',[]))
+    write(Path('/api-access/readers.json'),s.get('readers',[]))
     if write(Path('/auth/ldap.toml'),ldap) or changed:write(Path('/auth/revision'),str(time.time_ns()))
     src=c['sources']
     for event,(path,value) in managed_files(s).items():
@@ -408,7 +408,14 @@ if __name__=='__main__':
         if 'grafanaKey' not in LIVE['keys']:
             LIVE['keys']['grafanaKey']=secrets.token_hex(32)
             store_state(record)
-        write(Path('/auth/grafana-key'),LIVE['keys']['grafanaKey'])
+        import hmac
+        key=LIVE['keys']['grafanaKey']
+        service_key=hmac.digest(key.encode(),b'katvero-api/org/1/v1','sha256').hex()
+        write(Path('/api-access/service-key'),service_key)
+        write(Path('/plugin-config/app.yaml'),dict(apiVersion=1,apps=[dict(
+            type='katvero-signalbrief-app',org_id=1,disabled=False,pinned=True,
+            jsonData={},secureJsonData=dict(serviceKey=service_key))]))
+        write(Path('/auth/grafana-key'),key)
     first=not LIVE.get('initialized')
     project(LIVE,initial=first,apply=['heading'] if SECURE else [])
     if first:

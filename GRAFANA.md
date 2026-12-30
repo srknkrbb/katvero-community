@@ -1,17 +1,18 @@
-# Grafana catalog review
+# Katvero 1.0.1 · Grafana review
 
-Katvero is a self-hosted Grafana app for investigating inventory, telemetry and incident evidence. Requested listing is Public (free). The license for original Katvero contributions is AGPL-3.0-only. Third-party notices accompany the archive. No private signing key or production URL is required for initial review.
+Use the [platform tag](https://github.com/srknkrbb/katvero-community/tree/v1.0.1) for Docker Compose. The [catalog source tag](https://github.com/srknkrbb/katvero-community/tree/grafana-v1.0.1) contains the same plugin subtree with src/plugin.json at its root. See plugin/README.md for the Webpack and Mage build. The original Agent Office screenshot is illustrative and uses synthetic data.
 
-## Test instructions
+## Review procedure
 
-1. Use a fresh isolated Linux AMD64 or ARM64 Docker environment. Follow README.md to run the tests and prepare the bundles. Run `python3 catalog.py ../katvero-signalbrief-app-1.0.0.zip` to reproduce the unsigned catalog ZIP. It adds the example screenshot, documentation, license and notices to the same runtime files.
-2. Build the Compose images and start the stack. The stack provisions Grafana and its companion services. For a controlled test of the catalog ZIP, compare the two Linux executables and module.js against delivery/v1/bundle/plugin.zip. The lab allows the unsigned development build. Do not enable unsigned plugins in production.
-3. Open the loopback address from README.md. Create a disposable local administrator and a synthetic customer. No shared password or external connection is required. Verify the setup screen, inventory and built-in Loki and VictoriaMetrics checks. A new installation starts without device telemetry. Leave mail, remote credentials, discovery and intervention disabled.
-4. To reproduce the illustrative Office view, run npm ci and node build.mjs inside plugin/dev/office, then serve plugin/private-preview/tmp/office on loopback and open /?mock=1. This is a development fixture. The production build disables mock data.
-5. Stop the disposable stack. Do not attach test volumes or any customer information to a submission.
+1. Follow README.md on an isolated Docker host. Build from a fresh source checkout. Never mount existing volumes. The lab provisions Grafana, the app, Loki, VictoriaMetrics and a self-contained OpenBao test instance.
+2. Visit http://127.0.0.1:18976/ and create a disposable administrator. No shared password is necessary. Create a synthetic customer, then verify the monitoring endpoints. An empty inventory on first run is expected. Leave external AI, mail, remote credentials, discovery and intervention disabled.
+3. In Grafana, inspect Katvero's setup and inventory views. The setup resource is /api/plugins/katvero-signalbrief-app/resources/api/office/setup. Verify it returns 200 for the provisioned administrator and denies anonymous requests. The service has no host port.
+4. Run sh test.sh for service and bridge regression tests. Stop the lab with docker compose down.
 
-## Submission review
+## Trust boundary
 
-Upload the source and plugin ZIP files separately. No full public Git history is required for file upload. Declare the actual affiliation and commercial integrations of the submitting organization. No paid service is needed for this local test. The final signature class is assigned by Grafana Labs. Wait for permission to sign after first review. Do not use a private root URL signature for the catalog.
+The dedicated backend runs with organization 1. The signed-in identity originates from the Grafana SDK context. The bridge sends only approved paths to one fixed internal endpoint. It never passes browser cookies or Authorization headers. Viewer and Editor accounts cannot POST. The server checks the trusted service identity, role and workspace membership again. Persistent SQLite records, inventory, socket access and diagnostics belong to katvero-api. Only the bridge in Grafana and the API share their internal network.
 
-[Grafana submission workflow](https://grafana.com/developers/plugin-tools/publish-a-plugin/publish-a-plugin)
+The setup process derives a separate API key from the OpenBao-backed installation key. It writes the API credential and Grafana secureJsonData provisioning document to separate memory volumes. The isolated Docker link uses HTTP. Do not extend this network to untrusted services or other hosts. For production, add an authenticated encrypted transport and independently protected recovery keys.
+
+The app is submitted for the free catalog. Optional integrations can use hosted services. No paid service is required for review. The lab permits the unsigned app. Do not copy this development exception to production.

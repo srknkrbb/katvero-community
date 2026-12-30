@@ -8,7 +8,7 @@ sys.path.insert(0,str(HERE))
 import connectors
 PLUGIN='katvero-signalbrief-app'
 BASE='plugins/'+PLUGIN+'/'
-VER='1.0.0'
+VER='1.0.1'
 IMAGES=json.loads((HERE/'images.json').read_text())
 os.umask(0o077)
 
@@ -43,7 +43,7 @@ def validurl(s):
     return s.rstrip('/')
 
 def plugin(archive,dest,root):
-    expected={'plugin.json','module.js','gpx_signalbrief_linux_amd64','img/logo.svg'}
+    expected={'CHANGELOG.md','LICENSE','LICENSE.txt','README.md','go_plugin_build_manifest','module.js.map','img/office.jpg','office/en.json','office/tr.json','NOTICES.txt','plugin.json','module.js','gpx_signalbrief_linux_amd64','img/logo.svg'}
     with zipfile.ZipFile(archive) as z:
         if PLUGIN+'/gpx_signalbrief_linux_arm64' in z.namelist():expected.add('gpx_signalbrief_linux_arm64')
         if root:expected.add('MANIFEST.txt')

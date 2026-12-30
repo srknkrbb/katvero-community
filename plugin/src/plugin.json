@@ -20,10 +20,20 @@
       "small": "img/logo.svg",
       "large": "img/logo.svg"
     },
-    "links": [],
-    "screenshots": [],
-    "version": "1.0.0-rc.26",
-    "updated": "2026-12-26"
+    "links": [
+      {
+        "name": "Project",
+        "url": "https://github.com/srknkrbb/katvero-community"
+      }
+    ],
+    "screenshots": [
+      {
+        "name": "Agent Office with synthetic data",
+        "path": "img/office.jpg"
+      }
+    ],
+    "version": "1.0.1",
+    "updated": "2026-12-30"
   },
   "includes": [
     {
@@ -36,7 +46,7 @@
     }
   ],
   "dependencies": {
-    "grafanaDependency": ">=12.0.0",
+    "grafanaDependency": ">=13.2.4",
     "plugins": []
   }
 }

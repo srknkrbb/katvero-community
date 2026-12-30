@@ -1,4 +1,4 @@
-# Katvero · Community preview
+# Katvero · Community 1.0.1 preview
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md) · [Türkçe kurulum](#türkçe-kurulum)
 
@@ -6,11 +6,11 @@ Katvero brings monitoring, inventory and AI-assisted incident review into Grafan
 
 ![Katvero Agent Office with synthetic data](office.jpg)
 
-The Agent Office screenshot uses the development fixture. A new installation starts with an empty inventory.
+The Agent Office screenshot uses synthetic data. See the [service architecture and review guide](GRAFANA.md). A new installation starts with an empty inventory.
 
 ## Isolated build
 
-Use a disposable host with Docker Compose v2, Python 3.12, Git, Go 1.27.5, Node.js and npm. Use a network without access to production. OpenBao requires GitHub access. Package and image downloads require registry access or populated caches. The host builds the native Linux architecture. Set BAO_ARCH to arm64 or amd64 for cross compilation. Avoid existing volumes and check network overlap in compose.yaml first.
+Use a disposable host with Docker Compose v2, Python 3.12, Git, Go 1.27.5, unzip, Node.js 24.5+ and npm 11. Use a network without access to production. OpenBao requires GitHub access. Package and image downloads require registry access or populated caches. The host builds the native Linux architecture. Set BAO_ARCH to arm64 or amd64 for cross compilation. Avoid existing volumes and check network overlap in compose.yaml first.
 
 ```sh
 sh test.sh

@@ -4,7 +4,7 @@
     ".gitignore"
   ],
   [
-    "f7c435e1e4173922bfce22ce6b4ac90d0141c659e5eead5e5318447012f2cc35",
+    "cfef83f488a175cae1494d95e7420cc6e897ca87c2ffb2fcc0d18def5067e885",
     "GRAFANA.md"
   ],
   [
@@ -24,19 +24,19 @@
     "NOTICES.txt"
   ],
   [
-    "551722f39cfba1a47e90af4c6c034fc6e8c8f2ab440a3de5c0ed18a4ca936799",
+    "f5b584742a010f9a90e801e8a6da4a0f3a1a3d4809e13d671e9fddee14a192f2",
     "README.md"
   ],
   [
-    "0ee26126d8769b404ebd3a82ae74a087e6f70c06be32094e55b4b0fe3443ff9f",
+    "74218a92c3a097cab50ad7c04d90755e7d6f6df7202e0d1122fa321881a86b55",
     "REVIEW.md"
   ],
   [
-    "0a8df1b80ca184230f459b7612c8e697a7dcb1029373c5068ac8513074f41a14",
+    "6fc036d36c9fbf4a3206f3cd1f71d71995a123a794606d624004a1f8f3a58bfe",
     "SECURITY.md"
   ],
   [
-    "28a866c0d7dedddeb1237dd25826f1f1600f2e8c928d8d3b025547a12afef052",
+    "1ebe3aa7465ba5ca3b5b06164ab7aa26cfecccf4a46d609ac9534a48760862ee",
     "THIRD_PARTY.md"
   ],
   [
@@ -44,19 +44,15 @@
     "build-bao.sh"
   ],
   [
-    "d197ed724b08bc4e35f731584bef6077925bf40a1d0919fe15ba7ad162d1b3ff",
-    "catalog.py"
-  ],
-  [
-    "00b812a700b0224fa97b9e8f7f2cbab006215b1b4f77f5f10daf6747addbdd1d",
+    "1552a8b4c0418c6f6a698c2c0fab869c4cec4113331d6865a19c7b065dbff4b6",
     "compose.yaml"
   ],
   [
-    "d37809cec5ff1f6aa9e3f429186d0e8e44fb9509933004f528096617699061ae",
+    "f6e097c0d6f15bf56898160fbc044966d115ae00d4da12899da1e20e82fee444",
     "delivery/v1/.dockerignore"
   ],
   [
-    "0f4192bef232306ff5eb0c9c597925d0f2969918d36b6ecd310e884ecaac45a6",
+    "032f9a65875def3446f2b068907e21598e74221d90e7da8997031a8f34584b29",
     "delivery/v1/Dockerfile"
   ],
   [
@@ -72,7 +68,7 @@
     "delivery/v1/connectors.py"
   ],
   [
-    "d34b1fc4b0cbd397ed6e644140fe66a7386731e345269809cf04899d902745b9",
+    "2ab6cbaa8f138bd7830d7481ef28cdae4b41ceb1b9bde69fcec0777002aed596",
     "delivery/v1/control.py"
   ],
   [
@@ -140,7 +136,7 @@
     "delivery/v1/loki.yaml"
   ],
   [
-    "67371dc7a8d46e8cff9b456cf137dc7d23ad64e5c1983750d0a7ba85c0b57cd1",
+    "a236d8dc8ac6be775312d42009ce4af304aae601eba5bcdf844ea58f2aec881f",
     "delivery/v1/manage.py"
   ],
   [
@@ -176,575 +172,691 @@
     "office.jpg"
   ],
   [
-    "f91eed84054c9ccf02909043ff489c66cd8174497eda4b2766f7af21a82f2b05",
-    "plugin/build.mjs"
+    "bcd92f999b43406b742d43d922cdb744887602ad92e5ffa7996b94dc08a1de2c",
+    "plugin/.config/.cprc.json"
   ],
   [
-    "cdf608ff964a741be054cb67a36484e8fcad262d1685f70a221b5d2feabb02ea",
-    "plugin/cmd/impact/main.go"
+    "527a951ccb6190892f442c6240a930ba09cbaa0f95e8a457fb425dc176b51b5e",
+    "plugin/.config/.prettierrc.js"
   ],
   [
-    "92afc58e94175e3358f8661f7a547052ec513adfb13e2abcecbdbd7f33941112",
-    "plugin/cmd/plugin/alternative.go"
+    "59409bb9f08bd913440c1b3da10ea976a2b34366db7d08bbdca585b30654e371",
+    "plugin/.config/AGENTS/e2e-testing.md"
   ],
   [
-    "610ed878748c9746efecd14827e6190bebe56b87bfc94b5af118434b91c9b53b",
-    "plugin/cmd/plugin/alternatives.go"
+    "71c3d230d9748e1dc2a6c5857203a46abfdba646693b8aa5d6a8f24f82f444ed",
+    "plugin/.config/AGENTS/instructions.md"
   ],
   [
-    "e0f69a6903999a046d69c612ba9ab62bb52e6d5a88ffb8fb2b495e806a8282da",
-    "plugin/cmd/plugin/alternatives_test.go"
+    "884f63b5fb4816b8b601e3c1320abb55f5004ce00f711b24ea554d3d24bec420",
+    "plugin/.config/AGENTS/skills/build-plugin.md"
   ],
   [
-    "793def95e5fb31a7a2be43871f9ea8a7fd043175df878b9ff656df76122058c2",
-    "plugin/cmd/plugin/archive.go"
+    "68fe86bdc2bd326dee818a976bc3b9dccb10ca81a7c74a6c4819131b921b413d",
+    "plugin/.config/AGENTS/skills/validate-plugin.md"
   ],
   [
-    "f64ab11179daf2d99bf2f31ef66f533c952fb5ad30051ae6ab44c75159766b56",
-    "plugin/cmd/plugin/assets.go"
+    "8009523ed7613e332137ef68725617e71708a174bdb08c93a0e068f662d1e07e",
+    "plugin/.config/Dockerfile"
   ],
   [
-    "85afa7475f32c61f266d6d6cc03cabf0f32386eecdc6eeaa8a5ab7a47a04b4e9",
-    "plugin/cmd/plugin/autonomy.go"
+    "c551a6ca5bffff2f1c82236484cfa4061aafa6676b49e4e68211d94091257999",
+    "plugin/.config/README.md"
   ],
   [
-    "187836468d852f641d9980d80aca94c91094ad9e55e074e25e1ae1859f5f1c17",
-    "plugin/cmd/plugin/autonomy_test.go"
+    "4a53283835de5d7861c347603b95d6e435f6713199a4f4dfbc351acc5c214329",
+    "plugin/.config/bundler/constants.ts"
   ],
   [
-    "c58e8b326f5de6b66896ebb22b9f40bbd76d9456892c36b519e762294e698f40",
-    "plugin/cmd/plugin/cards.go"
+    "d13a9eb958bb93e784a58f837a1524337c83f018ddb13aebd9079d07b9f739dd",
+    "plugin/.config/bundler/copyFiles.ts"
   ],
   [
-    "e13355ba6adc1e64a82f6e583480c967208a4379abb724864fc83f1fc45c1ae3",
-    "plugin/cmd/plugin/catalog_authority.go"
+    "d463bba330dbc919c7348c964819915affb2dccc933acb766691fe8f2837f371",
+    "plugin/.config/bundler/externals.ts"
   ],
   [
-    "eae524cbf62d8c3df585eaeb460eb9c0dd176c1827ef44418fcf0656edfa3ac7",
-    "plugin/cmd/plugin/catalog_authority_test.go"
+    "66ac164c71586a3db939dfa70a5c02e8ba41f24ce083cb040fb946699aaaab84",
+    "plugin/.config/bundler/utils.ts"
   ],
   [
-    "060f539d9dc623c8d5efd0887c9026a816193467fdb17fa44bd9ab973f05e39b",
-    "plugin/cmd/plugin/connections.go"
+    "f59ad7c207aef112b847c6b110190768b51629a70542153cfa4f2333201e9a3f",
+    "plugin/.config/docker-compose-base.yaml"
   ],
   [
-    "20ba305da8233ae5ee9a48b5d6e96135fa2334270a101d69e821db790c452d11",
-    "plugin/cmd/plugin/continuity.go"
+    "bd3cfdba5636a493d64fb53feb2a627351578d4aab852dd4ce929c1ea6bf564e",
+    "plugin/.config/entrypoint.sh"
   ],
   [
-    "b0fbb42b37e3403be8fc791b91b6e381cb96d3de764d9785f896191c95c9e964",
-    "plugin/cmd/plugin/continuity_test.go"
+    "ef0371aaeccb7504e237c2bee5a7c71a592eb04404575d326ede012a1688337a",
+    "plugin/.config/eslint.config.mjs"
   ],
   [
-    "1f62ee32c5bcabbbac2c03938cfb17acb50c4980254544f8507872dc4faddfe0",
-    "plugin/cmd/plugin/control.go"
+    "6bfd974ecda4d482f622ab354401c6a165c9524c70a24f3530eeaa381f028435",
+    "plugin/.config/jest-setup.js"
   ],
   [
-    "4757ad1df571ac8ec35dd3c052a25b7e48cff726961b22221a5eae0d43055de0",
-    "plugin/cmd/plugin/coverage.go"
+    "b401124d7b4f5483fb097a10f73e16ba11581bb6085134d2fc3a6f6c66ab52c6",
+    "plugin/.config/jest.config.js"
   ],
   [
-    "d58f1cb0987351dbeb5b14272238fc644c33bee3475f4d15d7bc6f78189a7075",
-    "plugin/cmd/plugin/coverage_decision.go"
+    "118d1fd502d50197280deba954f19f9c34ac1926465dbfe22783283c49fc7f0c",
+    "plugin/.config/jest/mocks/react-inlinesvg.tsx"
   ],
   [
-    "80852eab50ea8f1c6f1ed15fdf88b23048fad8eebb30261d25d415cd37d122b8",
-    "plugin/cmd/plugin/coverage_decision_test.go"
+    "b97b667c6b8fed121b901e8de6a12ae16e7d42bc37e1757ec36b5061f5602cfd",
+    "plugin/.config/jest/utils.js"
   ],
   [
-    "a81df50550920f4c354d106a04502dc68ee78648732d11f6da1c736cec855f98",
-    "plugin/cmd/plugin/coverage_test.go"
+    "c32eb0c7876e1dbbedb9d14c3a474edc6be88347b956ac02a3c1f08c37026dc8",
+    "plugin/.config/playwright.config.ts"
   ],
   [
-    "673333bea180508e17c23b13497748e7f56452c21f4580c00f73804cc4c3e64f",
-    "plugin/cmd/plugin/devices.go"
+    "46f7f0f0e506799b16ea50aa2105a67846ac27228ff2b80e895428b73e37edfe",
+    "plugin/.config/supervisord/supervisord.conf"
   ],
   [
-    "fdc67fc670f2e5fa438620354bc4dc033cde7bef82084b72b5d1b83e2fb2360f",
-    "plugin/cmd/plugin/diagnosis.go"
+    "63a3c1f96a58729172ab381c555d051f8bd22214fc6b6ff127893f1db510f487",
+    "plugin/.config/tsconfig.json"
   ],
   [
-    "235566bcda7ba35b534562b129b52b97adad4c3a9ec6f7e567f61d78ec5b349a",
-    "plugin/cmd/plugin/diagnosis_test.go"
+    "95d76d5b8e8409a59301f542ae11b733ce51d9e02f61e4e095f60dd5983c5492",
+    "plugin/.config/types/bundler-rules.d.ts"
   ],
   [
-    "bf133ebfbaeb8b948dc5572024e95ce9d2d3ad473c68516cd01dd8334954c659",
-    "plugin/cmd/plugin/drill_test.go"
+    "a46d66851af2c056e805fdd574bf5ec3adb1181c43c5e41f0a1c592e338afe64",
+    "plugin/.config/types/setupTests.d.ts"
   ],
   [
-    "4f8a231ccefd61ba9567f902b87269da6ed7e4c03639dae0cb93c5d9bb2c79f0",
-    "plugin/cmd/plugin/en.json"
+    "8992a6645aee040f450e303348d5525b5bce2c27bfbe82ef9f1a053444486ad4",
+    "plugin/.config/types/webpack-plugins.d.ts"
   ],
   [
-    "b52941042c49c01e8a56c64c5632b95ee26d1255f4d444927925299ab86b991d",
-    "plugin/cmd/plugin/flow_inventory.go"
+    "b7ac5e5d710cf528f93a6e61e7c0eec0de55ccd4cf7d3f6a1d9a29eed121fb05",
+    "plugin/.config/webpack/BuildModeWebpackPlugin.ts"
   ],
   [
-    "c9472a99d3065a0e09374ad2b5740cc22a10a8117057b3eed385c17ca02bb637",
-    "plugin/cmd/plugin/flow_inventory_test.go"
+    "586bdbf1c5945f5d71982ab92c5dd2f992454ae5c9bf4dd362f6208d395f78c9",
+    "plugin/.config/webpack/webpack.config.ts"
   ],
   [
-    "5e6d8fc3f38b6d9e5f9af392d2e0d1fc77b0472adc1ea9e993ad8d8c4ce90924",
-    "plugin/cmd/plugin/incidents_rc.go"
+    "633d772e8c4e1f87cab9153790f7aa5d5a7b7bdcd30b82e1d0072ad470e6be84",
+    "plugin/.npmrc"
   ],
   [
-    "bb1d5dc304030e5585b1a72fef38bced8627c5b01d804232d644cb6e96302baa",
-    "plugin/cmd/plugin/incidents_rc_test.go"
+    "583c170a583920b95db5a74cb2fb33891aec566a070b55101962470ad2f9df96",
+    "plugin/CHANGELOG.md"
   ],
   [
-    "c39175acc37ef8ff28a99b7a9da04c87c6f79b6a69c4cd6076939b027675a7fd",
-    "plugin/cmd/plugin/intervention.go"
+    "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "plugin/LICENSE"
   ],
   [
-    "479093781ef1d267e8fcfc8931271783fe4d3a0cec434a5d9a7b0838286a0320",
-    "plugin/cmd/plugin/intervention_test.go"
+    "ba5ee903d3b81740a1bd1c9aacf631a04ab8a209838d03a649365cf66590fdc7",
+    "plugin/Magefile.go"
   ],
   [
-    "abb4eefa091f644aacc30905c579b133664c9fc06e75c06f08a2bf2e96472346",
-    "plugin/cmd/plugin/lab_discovery.go"
+    "271729b800792b4526f60b638998e8f23449c59ab260f993915d2bc026f4e132",
+    "plugin/NOTICES.txt"
   ],
   [
-    "831a239787f67be1f12309a839120433c6618e035ea0a2cc3a423cba9dfd04a1",
-    "plugin/cmd/plugin/lab_discovery_test.go"
+    "83b09dea613983301aba49067858bf518ae7e2c66bae66169ccf6013c3b51c1c",
+    "plugin/README.md"
   ],
   [
-    "0c211d396f5baaa153fe5420fbf29859ea9c1bc04a665054d5c999702d8ed574",
-    "plugin/cmd/plugin/lab_health.go"
-  ],
-  [
-    "3a5fa0d85e2105b12f05c55b1c6a3695bf01b58e91833ab3d58807e9c9f368e8",
-    "plugin/cmd/plugin/lab_health_test.go"
-  ],
-  [
-    "972d4ed8224af42c50269a4653018dc4c2f06850e90c1782812ac6815a9b0053",
-    "plugin/cmd/plugin/mail_queue.go"
-  ],
-  [
-    "9086a8f9da9630d67e464510b70a1fffe9728b0a14e9efd8fb940f20860454fd",
-    "plugin/cmd/plugin/mail_queue_test.go"
-  ],
-  [
-    "669316c38809c0fdf7bf8ead44945cdc184e6e03e836cf09d71ed18002d33035",
-    "plugin/cmd/plugin/main.go"
-  ],
-  [
-    "47bfa2e3db89227be69881ad77f1b2836323f8d6cb350e75c3ef3af1c1aecb42",
-    "plugin/cmd/plugin/monitor.go"
-  ],
-  [
-    "bb23856e7a4393a382f2be6715599b4c9225c254a84a703285206b35ee464c84",
-    "plugin/cmd/plugin/monitor_plan.go"
-  ],
-  [
-    "44bbde1106ca94f24a7cff62a93f283307de3d1e3357bcace028fe6a5409bd8c",
-    "plugin/cmd/plugin/monitor_plan_test.go"
-  ],
-  [
-    "710479ed05f48779f8c8b4a777ea229c565b740c3e46478dfd3567e7337cb23b",
-    "plugin/cmd/plugin/msp.go"
-  ],
-  [
-    "63e77792ea246068a14092785717efdf7c421c9c7ff33f08b63c817dfbf19625",
-    "plugin/cmd/plugin/msp_test.go"
-  ],
-  [
-    "c2b6bce4dd6049d1d8f4d61d784436d406f7738e83a7b607e8b77fb89444af89",
-    "plugin/cmd/plugin/native_inventory.go"
-  ],
-  [
-    "965524d5e35e07ddbce13db8f29a3042a4e836f77743ef87dbcbbac5d22e4241",
-    "plugin/cmd/plugin/native_inventory_test.go"
-  ],
-  [
-    "c086e321744d0ba3eb0fa16a908debad7c5c786825a5a878acf19a70bb9202f6",
-    "plugin/cmd/plugin/native_test.go"
-  ],
-  [
-    "1cd7df937c250667098c69bd1edea5f9abfad83a0e0cc89a25f8202656bd951a",
-    "plugin/cmd/plugin/office.go"
-  ],
-  [
-    "6ebffc918201768266b48698c19591c5bc62e24d27c7814c47f43771c566da43",
-    "plugin/cmd/plugin/onboard.go"
-  ],
-  [
-    "97ff79fd89cfc728fb4a17490c864f775eab204bf1f5b0d1d2878ec2bc0d9d42",
-    "plugin/cmd/plugin/operations.go"
-  ],
-  [
-    "38e5f6ee8cb56b6cf7fa0366ea8c0c57fee7abddbb1cf377373d750b9ab06592",
-    "plugin/cmd/plugin/operations_test.go"
-  ],
-  [
-    "7dc6e793f20eab796de61c0d92434973dcb8703c82b9d83a1e0524faa62b6ccc",
-    "plugin/cmd/plugin/organization.go"
-  ],
-  [
-    "0fd6a93f5759342c8d7f24078494f10e7aa1812968e3429f827666b4d36ca58d",
-    "plugin/cmd/plugin/organization_test.go"
-  ],
-  [
-    "1b6131fd1e4789165f859b104eb738612c0e55cdf70cc63a2a1aa5ac92e8eb0e",
-    "plugin/cmd/plugin/outbox.go"
-  ],
-  [
-    "2ab7c1a1f0f3a4daddccd7c7919b073107dbdc6f8647c5a4b656bd0afc683a37",
-    "plugin/cmd/plugin/outbox_test.go"
-  ],
-  [
-    "1142890855b3be47fa8a6b1acb52cbf82d98b436e6ca6fb15545c6cc337c96ea",
-    "plugin/cmd/plugin/physical.go"
-  ],
-  [
-    "160099c0f1eea4f84c253af5039a84da86e05440ca832783063b5257b9575d06",
-    "plugin/cmd/plugin/physical_preview_test.go"
-  ],
-  [
-    "897b39c7101d1d93c1d693b74d46bfb4e132d9f1201b73c8052eae2ce0824c99",
-    "plugin/cmd/plugin/physical_test.go"
-  ],
-  [
-    "43b9859d64a577c4f2bf4b13f46a962040b2383ac87b7a96e091a5b951b7c58e",
-    "plugin/cmd/plugin/portfolio.go"
-  ],
-  [
-    "1df988dee7769f97da5046df1bec95c1ee44fbf288e19203799a02910518c8be",
-    "plugin/cmd/plugin/production.go"
-  ],
-  [
-    "a74bcae56c04387d59b6e08912a19d3f0f0e6a4fac6260a44ed7cafa98bee184",
-    "plugin/cmd/plugin/recommend.go"
-  ],
-  [
-    "c0f09ed6a8d4063834342e64e4d868c467c4e849e3236e272c8248e5d1bfb53d",
-    "plugin/cmd/plugin/recommend_test.go"
-  ],
-  [
-    "8eaf227b7c1b365a827625120bef3f658ecd320b613d580eb03feb1f1633c856",
-    "plugin/cmd/plugin/recovery.go"
-  ],
-  [
-    "1563ae76b12ac509a00e68e680301e7fd6c818b2742eff9fa985a2e548611ad6",
-    "plugin/cmd/plugin/recovery_test.go"
-  ],
-  [
-    "79a0abc74feafb36119cd88a76d7a2473c93ec2195236270d9e6f7ad0b2e709b",
-    "plugin/cmd/plugin/release_assessment_test.go"
-  ],
-  [
-    "9b75afa6e5f7fb633e32f19ccfadf880c75d4ef63b51b46ecca49a3f6d01b6f0",
-    "plugin/cmd/plugin/release_gate.go"
-  ],
-  [
-    "63ba6cfa01b7f1201adb83429270693d9ffa269d64b9391e565828f4c449c0c8",
-    "plugin/cmd/plugin/release_gate_test.go"
-  ],
-  [
-    "57063eb41d87542494d4f50e07495ccf16445530559f78f5805a954b8d666c3b",
-    "plugin/cmd/plugin/reviews.go"
-  ],
-  [
-    "d224c3f2f8fb5a2d8ceea3a101489845c063f92d074252af4dab5857761659b6",
-    "plugin/cmd/plugin/reviews_rc.go"
-  ],
-  [
-    "191a3cc76df1552b202e2057c350fc92e8176af455f5531d3eb9adfe5fdb35fd",
-    "plugin/cmd/plugin/reviews_test.go"
-  ],
-  [
-    "3341335441763c4018b668e4d92b2bedfee829abe5da84311865d9c141dee4cb",
-    "plugin/cmd/plugin/rollout.go"
-  ],
-  [
-    "4e003243ba3485e8087074cf6f7eb6d3a5c294bd1b673a684759571e87f899cd",
-    "plugin/cmd/plugin/rollout_test.go"
-  ],
-  [
-    "a67f2d774f06d6d88f917a714e5d569ec23f74c1bd192181316b19b4aa951d05",
-    "plugin/cmd/plugin/runtime_inventory.go"
-  ],
-  [
-    "49ff64d5d688e89948a64abaa2d4e157b84c7041afd762ee4817eb3083b3b720",
-    "plugin/cmd/plugin/runtime_inventory_test.go"
-  ],
-  [
-    "c0a4fb7cb496956ac9c9375a4a56c5626fc80dae6566cc450b5ec12f63758876",
-    "plugin/cmd/plugin/servers.go"
-  ],
-  [
-    "877c7923e1cce01cf1fe2ad6f65df3b3d4bda402a1dbb295b8e980692d155755",
-    "plugin/cmd/plugin/servers_test.go"
-  ],
-  [
-    "c8ad764f2cc80af1259075db2d5df703d970bd8d2c85e274710a01430ee6b86f",
-    "plugin/cmd/plugin/service_advice.go"
-  ],
-  [
-    "15fdbadb99aeaf58fd05f02129c7899413d2d0eb4368cd6d8ad2159764252b25",
-    "plugin/cmd/plugin/service_advice_test.go"
-  ],
-  [
-    "e6ced1e44c4dce09561bd46ddb387a06ff79fb3a7730c5f67d0510c1f067a9b6",
-    "plugin/cmd/plugin/service_history.go"
-  ],
-  [
-    "6644d3dd9acda4be334a00f4bb102cfa15028a2f4af472c6c856320b0e59a581",
-    "plugin/cmd/plugin/service_history_test.go"
-  ],
-  [
-    "d34bb3317c8ef68a94d5a78a848f27c89bfd419d08e5d009cacc7841180b5021",
-    "plugin/cmd/plugin/settings.go"
-  ],
-  [
-    "5c47c246146c789e772678b933b6eb20cdf441cfa23263cb6b569f591389f2fd",
-    "plugin/cmd/plugin/settings_test.go"
-  ],
-  [
-    "2a2a41b4d43dacf31789743288255dfe75633f6418cd846eaa5ce746dd4551f8",
-    "plugin/cmd/plugin/sql_repair.go"
-  ],
-  [
-    "18b4a901dad146d2f623aab6d431b39317357bf5f5fd2fba8cb6577c1faa3332",
-    "plugin/cmd/plugin/sql_repair_test.go"
-  ],
-  [
-    "e82970cbdb7b082bac7e4872608930d7fbe45a37363693435cd5bb9c8fee9936",
-    "plugin/cmd/plugin/telemetry.go"
-  ],
-  [
-    "dae0185df68074402f6994320f75a49d708bf6eb1c5e5276a856c8cc5137ff90",
-    "plugin/cmd/plugin/telemetry_test.go"
-  ],
-  [
-    "66c1133825303d4674e9445532580bb9ac9a060ac3583bd61dd46926a62e4291",
-    "plugin/cmd/plugin/tr.json"
-  ],
-  [
-    "71f531f31a178a5f6690046ca20dd36cd69dee51984a8ed5b4fa649f90197192",
-    "plugin/cmd/plugin/verification.go"
-  ],
-  [
-    "4279b153192cae5a4d0917e4adfd46dc99ea95c9001cfba1e4e9201077c360f9",
-    "plugin/cmd/plugin/verification_test.go"
-  ],
-  [
-    "63abaddf9fc7adc8d043b51e6a0eaec9ae2204f31df1e86dd9a274321b6419cf",
-    "plugin/cmd/plugin/watch.go"
-  ],
-  [
-    "a040d889f5626fe5eb1236403eaf6b9d1e6b9edb29ab7f22a79c1f4eb34be332",
-    "plugin/cmd/plugin/watch_test.go"
-  ],
-  [
-    "d8fe06e4570ff65ecc49e19b96858ed80698c7e70ce2f35ff51066db6ec348bb",
-    "plugin/cmd/plugin/workspace.go"
-  ],
-  [
-    "cbf710bf0c0682a8c5358ea5b325c82ef2836e5b89ab7be9b302daaa728e7506",
-    "plugin/dev/e2e/compose.yaml"
-  ],
-  [
-    "1826a295d46928e2359fec10f3499a199c10d3d779cf70c3afc2966d9e33e709",
-    "plugin/dev/office/build.mjs"
-  ],
-  [
-    "7c8dde9f874ec9f720ba05c740b2266cdaee5397f96d4b27b607024cbdefa677",
-    "plugin/dev/office/data.ts"
-  ],
-  [
-    "4f8a231ccefd61ba9567f902b87269da6ed7e4c03639dae0cb93c5d9bb2c79f0",
-    "plugin/dev/office/en.json"
-  ],
-  [
-    "f81acfd6bfa6fdc2d22830ceb6687162882417a4aa4c5191227b3b77c14b097f",
-    "plugin/dev/office/hall.tsx"
-  ],
-  [
-    "a32053f95f98e49689346bc1abe73a37edd6934930cfacf59d4dafb7fa231295",
-    "plugin/dev/office/models/License.txt"
-  ],
-  [
-    "46406619186034cbe92b19b79a5f1a8e3f442a17a70a7524ef2c0ad0f35095c6",
-    "plugin/dev/office/models/chairDesk.glb"
-  ],
-  [
-    "5b760eda2766f75fda36b2c5df652a1662f82981ef64cd8fa7fe7bcd386b3a15",
-    "plugin/dev/office/models/pottedPlant.glb"
-  ],
-  [
-    "577e9ba454266af44a695ddaa52bb948b2a250cbd2edb2f1b09876a1e2b50491",
-    "plugin/dev/office/models.d.ts"
-  ],
-  [
-    "e857952fa68201823f0a8256b69b969ba6be651526a8043ef2bb11a47dd10774",
-    "plugin/dev/office/package-lock.json"
-  ],
-  [
-    "f37d56046b90685d1f8d6c9da111e93bd263287d7831578e3a8347417aca0731",
-    "plugin/dev/office/package.json"
-  ],
-  [
-    "b131703263b9153be0c7dfbb4ff5684817fc64f6c457e024922fdbbf84b5561b",
-    "plugin/dev/office/scene.tsx"
-  ],
-  [
-    "66c1133825303d4674e9445532580bb9ac9a060ac3583bd61dd46926a62e4291",
-    "plugin/dev/office/tr.json"
-  ],
-  [
-    "50dfcd88f7dd8e8b336e96dad4a72dfd1abe28998b03bb74aa63eeeb93955d8e",
-    "plugin/dev/office/tsconfig.json"
-  ],
-  [
-    "ec1a3aafe63915983437634ba9c889897870554b1d4156d8a8436111c623d842",
-    "plugin/dev/versions.mjs"
-  ],
-  [
-    "ce3361818f866e36f578c3d8236f21f74f9e6c79037a08b5705a8edd26f4c492",
+    "b721b0d95ef4c2ae28995d8f2d3fa2c982d90bdd36e1593a8cf0a843ad070e89",
     "plugin/go.mod"
   ],
   [
-    "4d0b949d734459c231a514a5da06da8d7c081248d1008f5a41bc6b0ab56707ae",
+    "297eae43f67ab6df3fb69fbef4de9c9c877f6bbe91b4787282726cd1f9afddb5",
     "plugin/go.sum"
   ],
   [
-    "7529cf1fde5dc96307f695482be119cd04f0260112dfa20a56113e3eaa047df1",
-    "plugin/internal/brief/chain.go"
-  ],
-  [
-    "efc8b7ce2a3f808bee56e64647acd07c1fd284348b4c2aabb7c9e3c1a4d70433",
-    "plugin/internal/brief/chain_test.go"
-  ],
-  [
-    "ea5f33828035bf7c15ad72edabce5f8581a5bd24487a2da5230a98cc27fa083d",
-    "plugin/internal/brief/engine.go"
-  ],
-  [
-    "6bfc06dac2dd1173814a9c535697e305b545598cfcd00c581de91b2e74cf42db",
-    "plugin/internal/brief/engine_test.go"
-  ],
-  [
-    "586496e0c7ca9565a38b56fb75339076c8c7dc8ae3536aa4fe5fe8c1f7888f78",
-    "plugin/internal/brief/local_memory.go"
-  ],
-  [
-    "da5f4cdc17b989fe7d3ea4f3935a578a0b78c5a3580f9a4e2218fdc708f4afb1",
-    "plugin/internal/brief/mail.go"
-  ],
-  [
-    "a2bcb3ae7cc052e95c5c19615b27127788a1238bdf11b78a6c1c2c14656719e1",
-    "plugin/internal/brief/mail_test.go"
-  ],
-  [
-    "1f038f72b2005e2b1b16479cbf4b1891a7a7e61f7233cf52fd04d8629e356bb6",
-    "plugin/internal/brief/normalize.go"
-  ],
-  [
-    "3df50e755fc2f432485137cdd2816ed783c98d0e37b6686400fb38294b63bc0f",
-    "plugin/internal/brief/normalize_test.go"
-  ],
-  [
-    "8f10a6733059c629996e6cfd3bb3ba304f46d0070f3c27cc53599df6c0bd38e9",
-    "plugin/internal/brief/pending.go"
-  ],
-  [
-    "300dfb1ca3d993a64dd0b2e793bd8d5dc5b7c6dc5e20b90e5ba41d13464cd0b3",
-    "plugin/internal/brief/pending_test.go"
-  ],
-  [
-    "504e805b3fd31c43ec9e174aab116881323954db49b9faa67dada790e5202260",
-    "plugin/internal/brief/performance.go"
-  ],
-  [
-    "f8c8cd966552fc3bfe12c2a2e40e2c6ba88a8e3a3ab834ba9f01541a709f0177",
-    "plugin/internal/brief/providers.go"
-  ],
-  [
-    "0f97f16987f2c14ac64f0083ba9569f3e32e4700e5b68ae0f19f2d41ec8177a1",
-    "plugin/internal/brief/trust.go"
-  ],
-  [
-    "c0abcebabf86a97aa623dfae1e5db9791464d737595e8b5424528f2490f34144",
-    "plugin/internal/brief/trust_test.go"
-  ],
-  [
-    "26fc15ce309c740b098ebff2602fa1b530016a595075fe7dcf10b6a9c2320b5a",
-    "plugin/metadata/logo.svg"
-  ],
-  [
-    "56883d7dcb72c6f8c965f06ddae229c73ab75b9204316680ff9c784b96dcc887",
-    "plugin/metadata/plugin.json"
-  ],
-  [
-    "bdf5494af4552ffbd36cc2c2fd56cfada32ec4cfc60d286fe4543d1220273c6a",
+    "fa1dd195974551a84b9f6e8edecba812d9bc26be44f7e3a96654e360cfab1960",
     "plugin/package-lock.json"
   ],
   [
-    "bd0da1c17f06b991033dfe8a1aa0fdc199c082a32124ad604fff13bca18d51c2",
+    "7036edfbb90e80c779c69a2ed52e84f7f8d6fc2c9611e0f7c6ee610233c828e7",
     "plugin/package.json"
   ],
   [
-    "e8c3ea6990b1f5f2189cb7582697a1bdb1e424ecc323a9bb2809edd940b94ad4",
-    "plugin/package_review.py"
+    "fe9fd40b0f78e636f7005c78fd44e5e4f531e0f87eed0e4549efa83dc4220ce5",
+    "plugin/package.py"
   ],
   [
-    "f041142e5e75739e3c4e1fb70a562f50da1c6b24542399ec4eb03cc787b99ad1",
-    "plugin/plugin/CHANGELOG.md"
+    "e1c901476cc30260eb338b76561424ae8ed62fe4ca6bdbe81820e8b9ec29f4bc",
+    "plugin/pkg/main.go"
   ],
   [
-    "b701434631a93f75cf2d6798718f9749066eeae9d7f1e0707c112a2e506879c9",
-    "plugin/plugin/README.md"
+    "f0b24cfec5d0026707877dc547de09ca624f1f2a64df165c667c2609577050cd",
+    "plugin/pkg/main_test.go"
   ],
   [
-    "b24b0c0121ff464efb6b3bebf48088ad900bc980a5e44ede6c117523e7ece448",
-    "plugin/rebuild.py"
-  ],
-  [
-    "766ce16a9a3e4491acb52948e0c436425256c377a5a74ed35cfff2b29bec18af",
-    "plugin/simulation/catalog.json"
-  ],
-  [
-    "c0dc297af50dbd9dc396036a655301181bd495aff7dcc64e26c8524223ffbfce",
-    "plugin/simulation/impact.go"
-  ],
-  [
-    "4c26bcd846b72f6f1ce3150dd240c1c4dd6ca92b67c4f59c834f3e1c2bf60730",
-    "plugin/simulation/impact_test.go"
-  ],
-  [
-    "f75ce236a87f0b6d6f86b5a4b5c71a55dc8dcb8bfc57202e6c4889d9c951f533",
-    "plugin/simulation/tasks.json"
-  ],
-  [
-    "8ce98402c68b3d409cbe42dc8feec053a0fed92ad49137fc9d36ce1316eb5db1",
-    "plugin/src/grafana.d.ts"
+    "861d5565c87b2ca3f4660e0a609d20b69f08a88ab81827d0661485d61cae1ed7",
+    "plugin/src/decision.tsx"
   ],
   [
     "26fc15ce309c740b098ebff2602fa1b530016a595075fe7dcf10b6a9c2320b5a",
     "plugin/src/img/logo.svg"
   ],
   [
-    "b7d1616491e417aa5646eb77e369b5d2be85ed33b785626162ce25f7cc2ceca8",
+    "ee99fd6fb624e1a13e5d7a9974638a0ebef750b3d4fc136829fe923c5e7ef45e",
+    "plugin/src/img/office.jpg"
+  ],
+  [
+    "bf83a0b644cf9495f5875ab443a9895df0f07f63ce2a22b043e1bc8312c115a2",
     "plugin/src/module.tsx"
   ],
   [
-    "56883d7dcb72c6f8c965f06ddae229c73ab75b9204316680ff9c784b96dcc887",
+    "7c8dde9f874ec9f720ba05c740b2266cdaee5397f96d4b27b607024cbdefa677",
+    "plugin/src/office/data.ts"
+  ],
+  [
+    "4f8a231ccefd61ba9567f902b87269da6ed7e4c03639dae0cb93c5d9bb2c79f0",
+    "plugin/src/office/en.json"
+  ],
+  [
+    "f81acfd6bfa6fdc2d22830ceb6687162882417a4aa4c5191227b3b77c14b097f",
+    "plugin/src/office/hall.tsx"
+  ],
+  [
+    "577e9ba454266af44a695ddaa52bb948b2a250cbd2edb2f1b09876a1e2b50491",
+    "plugin/src/office/models.d.ts"
+  ],
+  [
+    "a32053f95f98e49689346bc1abe73a37edd6934930cfacf59d4dafb7fa231295",
+    "plugin/src/office/models/License.txt"
+  ],
+  [
+    "46406619186034cbe92b19b79a5f1a8e3f442a17a70a7524ef2c0ad0f35095c6",
+    "plugin/src/office/models/chairDesk.glb"
+  ],
+  [
+    "5b760eda2766f75fda36b2c5df652a1662f82981ef64cd8fa7fe7bcd386b3a15",
+    "plugin/src/office/models/pottedPlant.glb"
+  ],
+  [
+    "3458c4779f63f1ea36debb96975b1a41983027b557095cc843c05ba7246b476b",
+    "plugin/src/office/scene.tsx"
+  ],
+  [
+    "66c1133825303d4674e9445532580bb9ac9a060ac3583bd61dd46926a62e4291",
+    "plugin/src/office/tr.json"
+  ],
+  [
+    "221609edd3a7dd055f4eadbf1e4154088e8512ea2a8404ab540d60a172260172",
     "plugin/src/plugin.json"
   ],
   [
-    "8d63a6cfe8b8a6a775566a92c01a692f94570eeba865ee1910b3099f46f4297c",
+    "8e26b3d5a2e9e5d5c2636f789b0baa16e57916ed46e5776b6032c684cfa22522",
     "plugin/tsconfig.json"
   ],
   [
-    "dbec7e911589f7651208347c146768773930ba06a00a5fd675d51b975831d71b",
+    "9130b5b12c0a43ae7f56f5e7cfdee7b811d2f8652eeb6097a4e1f5efda818839",
+    "plugin/webpack.config.ts"
+  ],
+  [
+    "807282559471d0f9ca22e9cabaf02dc852ada52b5623544cd428c6bb4f89488f",
     "prepare.sh"
+  ],
+  [
+    "cdf608ff964a741be054cb67a36484e8fcad262d1685f70a221b5d2feabb02ea",
+    "service/cmd/impact/main.go"
+  ],
+  [
+    "92afc58e94175e3358f8661f7a547052ec513adfb13e2abcecbdbd7f33941112",
+    "service/cmd/plugin/alternative.go"
+  ],
+  [
+    "610ed878748c9746efecd14827e6190bebe56b87bfc94b5af118434b91c9b53b",
+    "service/cmd/plugin/alternatives.go"
+  ],
+  [
+    "e0f69a6903999a046d69c612ba9ab62bb52e6d5a88ffb8fb2b495e806a8282da",
+    "service/cmd/plugin/alternatives_test.go"
+  ],
+  [
+    "375ee18c7a6940f6f4b11a5b8d76455521f955b3655b53171faa2417ce613d84",
+    "service/cmd/plugin/api.go"
+  ],
+  [
+    "aef34844050d8d6f173485769ee0d3c6e9f3c6d092a9301f74c2b29b3265ea3f",
+    "service/cmd/plugin/api_test.go"
+  ],
+  [
+    "793def95e5fb31a7a2be43871f9ea8a7fd043175df878b9ff656df76122058c2",
+    "service/cmd/plugin/archive.go"
+  ],
+  [
+    "f64ab11179daf2d99bf2f31ef66f533c952fb5ad30051ae6ab44c75159766b56",
+    "service/cmd/plugin/assets.go"
+  ],
+  [
+    "85afa7475f32c61f266d6d6cc03cabf0f32386eecdc6eeaa8a5ab7a47a04b4e9",
+    "service/cmd/plugin/autonomy.go"
+  ],
+  [
+    "187836468d852f641d9980d80aca94c91094ad9e55e074e25e1ae1859f5f1c17",
+    "service/cmd/plugin/autonomy_test.go"
+  ],
+  [
+    "c58e8b326f5de6b66896ebb22b9f40bbd76d9456892c36b519e762294e698f40",
+    "service/cmd/plugin/cards.go"
+  ],
+  [
+    "e13355ba6adc1e64a82f6e583480c967208a4379abb724864fc83f1fc45c1ae3",
+    "service/cmd/plugin/catalog_authority.go"
+  ],
+  [
+    "eae524cbf62d8c3df585eaeb460eb9c0dd176c1827ef44418fcf0656edfa3ac7",
+    "service/cmd/plugin/catalog_authority_test.go"
+  ],
+  [
+    "060f539d9dc623c8d5efd0887c9026a816193467fdb17fa44bd9ab973f05e39b",
+    "service/cmd/plugin/connections.go"
+  ],
+  [
+    "20ba305da8233ae5ee9a48b5d6e96135fa2334270a101d69e821db790c452d11",
+    "service/cmd/plugin/continuity.go"
+  ],
+  [
+    "b0fbb42b37e3403be8fc791b91b6e381cb96d3de764d9785f896191c95c9e964",
+    "service/cmd/plugin/continuity_test.go"
+  ],
+  [
+    "1f62ee32c5bcabbbac2c03938cfb17acb50c4980254544f8507872dc4faddfe0",
+    "service/cmd/plugin/control.go"
+  ],
+  [
+    "4757ad1df571ac8ec35dd3c052a25b7e48cff726961b22221a5eae0d43055de0",
+    "service/cmd/plugin/coverage.go"
+  ],
+  [
+    "d58f1cb0987351dbeb5b14272238fc644c33bee3475f4d15d7bc6f78189a7075",
+    "service/cmd/plugin/coverage_decision.go"
+  ],
+  [
+    "80852eab50ea8f1c6f1ed15fdf88b23048fad8eebb30261d25d415cd37d122b8",
+    "service/cmd/plugin/coverage_decision_test.go"
+  ],
+  [
+    "a81df50550920f4c354d106a04502dc68ee78648732d11f6da1c736cec855f98",
+    "service/cmd/plugin/coverage_test.go"
+  ],
+  [
+    "673333bea180508e17c23b13497748e7f56452c21f4580c00f73804cc4c3e64f",
+    "service/cmd/plugin/devices.go"
+  ],
+  [
+    "fdc67fc670f2e5fa438620354bc4dc033cde7bef82084b72b5d1b83e2fb2360f",
+    "service/cmd/plugin/diagnosis.go"
+  ],
+  [
+    "235566bcda7ba35b534562b129b52b97adad4c3a9ec6f7e567f61d78ec5b349a",
+    "service/cmd/plugin/diagnosis_test.go"
+  ],
+  [
+    "bf133ebfbaeb8b948dc5572024e95ce9d2d3ad473c68516cd01dd8334954c659",
+    "service/cmd/plugin/drill_test.go"
+  ],
+  [
+    "4f8a231ccefd61ba9567f902b87269da6ed7e4c03639dae0cb93c5d9bb2c79f0",
+    "service/cmd/plugin/en.json"
+  ],
+  [
+    "b52941042c49c01e8a56c64c5632b95ee26d1255f4d444927925299ab86b991d",
+    "service/cmd/plugin/flow_inventory.go"
+  ],
+  [
+    "c9472a99d3065a0e09374ad2b5740cc22a10a8117057b3eed385c17ca02bb637",
+    "service/cmd/plugin/flow_inventory_test.go"
+  ],
+  [
+    "5e6d8fc3f38b6d9e5f9af392d2e0d1fc77b0472adc1ea9e993ad8d8c4ce90924",
+    "service/cmd/plugin/incidents_rc.go"
+  ],
+  [
+    "bb1d5dc304030e5585b1a72fef38bced8627c5b01d804232d644cb6e96302baa",
+    "service/cmd/plugin/incidents_rc_test.go"
+  ],
+  [
+    "c39175acc37ef8ff28a99b7a9da04c87c6f79b6a69c4cd6076939b027675a7fd",
+    "service/cmd/plugin/intervention.go"
+  ],
+  [
+    "479093781ef1d267e8fcfc8931271783fe4d3a0cec434a5d9a7b0838286a0320",
+    "service/cmd/plugin/intervention_test.go"
+  ],
+  [
+    "abb4eefa091f644aacc30905c579b133664c9fc06e75c06f08a2bf2e96472346",
+    "service/cmd/plugin/lab_discovery.go"
+  ],
+  [
+    "831a239787f67be1f12309a839120433c6618e035ea0a2cc3a423cba9dfd04a1",
+    "service/cmd/plugin/lab_discovery_test.go"
+  ],
+  [
+    "0c211d396f5baaa153fe5420fbf29859ea9c1bc04a665054d5c999702d8ed574",
+    "service/cmd/plugin/lab_health.go"
+  ],
+  [
+    "3a5fa0d85e2105b12f05c55b1c6a3695bf01b58e91833ab3d58807e9c9f368e8",
+    "service/cmd/plugin/lab_health_test.go"
+  ],
+  [
+    "972d4ed8224af42c50269a4653018dc4c2f06850e90c1782812ac6815a9b0053",
+    "service/cmd/plugin/mail_queue.go"
+  ],
+  [
+    "9086a8f9da9630d67e464510b70a1fffe9728b0a14e9efd8fb940f20860454fd",
+    "service/cmd/plugin/mail_queue_test.go"
+  ],
+  [
+    "cbfac925e634253679e857155a5298876611e418f7355a414389cc29bafc2ad1",
+    "service/cmd/plugin/main.go"
+  ],
+  [
+    "47bfa2e3db89227be69881ad77f1b2836323f8d6cb350e75c3ef3af1c1aecb42",
+    "service/cmd/plugin/monitor.go"
+  ],
+  [
+    "bb23856e7a4393a382f2be6715599b4c9225c254a84a703285206b35ee464c84",
+    "service/cmd/plugin/monitor_plan.go"
+  ],
+  [
+    "44bbde1106ca94f24a7cff62a93f283307de3d1e3357bcace028fe6a5409bd8c",
+    "service/cmd/plugin/monitor_plan_test.go"
+  ],
+  [
+    "710479ed05f48779f8c8b4a777ea229c565b740c3e46478dfd3567e7337cb23b",
+    "service/cmd/plugin/msp.go"
+  ],
+  [
+    "63e77792ea246068a14092785717efdf7c421c9c7ff33f08b63c817dfbf19625",
+    "service/cmd/plugin/msp_test.go"
+  ],
+  [
+    "c2b6bce4dd6049d1d8f4d61d784436d406f7738e83a7b607e8b77fb89444af89",
+    "service/cmd/plugin/native_inventory.go"
+  ],
+  [
+    "965524d5e35e07ddbce13db8f29a3042a4e836f77743ef87dbcbbac5d22e4241",
+    "service/cmd/plugin/native_inventory_test.go"
+  ],
+  [
+    "c086e321744d0ba3eb0fa16a908debad7c5c786825a5a878acf19a70bb9202f6",
+    "service/cmd/plugin/native_test.go"
+  ],
+  [
+    "1cd7df937c250667098c69bd1edea5f9abfad83a0e0cc89a25f8202656bd951a",
+    "service/cmd/plugin/office.go"
+  ],
+  [
+    "6ebffc918201768266b48698c19591c5bc62e24d27c7814c47f43771c566da43",
+    "service/cmd/plugin/onboard.go"
+  ],
+  [
+    "97ff79fd89cfc728fb4a17490c864f775eab204bf1f5b0d1d2878ec2bc0d9d42",
+    "service/cmd/plugin/operations.go"
+  ],
+  [
+    "38e5f6ee8cb56b6cf7fa0366ea8c0c57fee7abddbb1cf377373d750b9ab06592",
+    "service/cmd/plugin/operations_test.go"
+  ],
+  [
+    "7dc6e793f20eab796de61c0d92434973dcb8703c82b9d83a1e0524faa62b6ccc",
+    "service/cmd/plugin/organization.go"
+  ],
+  [
+    "0fd6a93f5759342c8d7f24078494f10e7aa1812968e3429f827666b4d36ca58d",
+    "service/cmd/plugin/organization_test.go"
+  ],
+  [
+    "1b6131fd1e4789165f859b104eb738612c0e55cdf70cc63a2a1aa5ac92e8eb0e",
+    "service/cmd/plugin/outbox.go"
+  ],
+  [
+    "2ab7c1a1f0f3a4daddccd7c7919b073107dbdc6f8647c5a4b656bd0afc683a37",
+    "service/cmd/plugin/outbox_test.go"
+  ],
+  [
+    "1142890855b3be47fa8a6b1acb52cbf82d98b436e6ca6fb15545c6cc337c96ea",
+    "service/cmd/plugin/physical.go"
+  ],
+  [
+    "160099c0f1eea4f84c253af5039a84da86e05440ca832783063b5257b9575d06",
+    "service/cmd/plugin/physical_preview_test.go"
+  ],
+  [
+    "897b39c7101d1d93c1d693b74d46bfb4e132d9f1201b73c8052eae2ce0824c99",
+    "service/cmd/plugin/physical_test.go"
+  ],
+  [
+    "43b9859d64a577c4f2bf4b13f46a962040b2383ac87b7a96e091a5b951b7c58e",
+    "service/cmd/plugin/portfolio.go"
+  ],
+  [
+    "1df988dee7769f97da5046df1bec95c1ee44fbf288e19203799a02910518c8be",
+    "service/cmd/plugin/production.go"
+  ],
+  [
+    "a74bcae56c04387d59b6e08912a19d3f0f0e6a4fac6260a44ed7cafa98bee184",
+    "service/cmd/plugin/recommend.go"
+  ],
+  [
+    "c0f09ed6a8d4063834342e64e4d868c467c4e849e3236e272c8248e5d1bfb53d",
+    "service/cmd/plugin/recommend_test.go"
+  ],
+  [
+    "8eaf227b7c1b365a827625120bef3f658ecd320b613d580eb03feb1f1633c856",
+    "service/cmd/plugin/recovery.go"
+  ],
+  [
+    "1563ae76b12ac509a00e68e680301e7fd6c818b2742eff9fa985a2e548611ad6",
+    "service/cmd/plugin/recovery_test.go"
+  ],
+  [
+    "79a0abc74feafb36119cd88a76d7a2473c93ec2195236270d9e6f7ad0b2e709b",
+    "service/cmd/plugin/release_assessment_test.go"
+  ],
+  [
+    "9b75afa6e5f7fb633e32f19ccfadf880c75d4ef63b51b46ecca49a3f6d01b6f0",
+    "service/cmd/plugin/release_gate.go"
+  ],
+  [
+    "63ba6cfa01b7f1201adb83429270693d9ffa269d64b9391e565828f4c449c0c8",
+    "service/cmd/plugin/release_gate_test.go"
+  ],
+  [
+    "57063eb41d87542494d4f50e07495ccf16445530559f78f5805a954b8d666c3b",
+    "service/cmd/plugin/reviews.go"
+  ],
+  [
+    "d224c3f2f8fb5a2d8ceea3a101489845c063f92d074252af4dab5857761659b6",
+    "service/cmd/plugin/reviews_rc.go"
+  ],
+  [
+    "191a3cc76df1552b202e2057c350fc92e8176af455f5531d3eb9adfe5fdb35fd",
+    "service/cmd/plugin/reviews_test.go"
+  ],
+  [
+    "3341335441763c4018b668e4d92b2bedfee829abe5da84311865d9c141dee4cb",
+    "service/cmd/plugin/rollout.go"
+  ],
+  [
+    "4e003243ba3485e8087074cf6f7eb6d3a5c294bd1b673a684759571e87f899cd",
+    "service/cmd/plugin/rollout_test.go"
+  ],
+  [
+    "a67f2d774f06d6d88f917a714e5d569ec23f74c1bd192181316b19b4aa951d05",
+    "service/cmd/plugin/runtime_inventory.go"
+  ],
+  [
+    "49ff64d5d688e89948a64abaa2d4e157b84c7041afd762ee4817eb3083b3b720",
+    "service/cmd/plugin/runtime_inventory_test.go"
+  ],
+  [
+    "c0a4fb7cb496956ac9c9375a4a56c5626fc80dae6566cc450b5ec12f63758876",
+    "service/cmd/plugin/servers.go"
+  ],
+  [
+    "877c7923e1cce01cf1fe2ad6f65df3b3d4bda402a1dbb295b8e980692d155755",
+    "service/cmd/plugin/servers_test.go"
+  ],
+  [
+    "c8ad764f2cc80af1259075db2d5df703d970bd8d2c85e274710a01430ee6b86f",
+    "service/cmd/plugin/service_advice.go"
+  ],
+  [
+    "15fdbadb99aeaf58fd05f02129c7899413d2d0eb4368cd6d8ad2159764252b25",
+    "service/cmd/plugin/service_advice_test.go"
+  ],
+  [
+    "e6ced1e44c4dce09561bd46ddb387a06ff79fb3a7730c5f67d0510c1f067a9b6",
+    "service/cmd/plugin/service_history.go"
+  ],
+  [
+    "6644d3dd9acda4be334a00f4bb102cfa15028a2f4af472c6c856320b0e59a581",
+    "service/cmd/plugin/service_history_test.go"
+  ],
+  [
+    "d34bb3317c8ef68a94d5a78a848f27c89bfd419d08e5d009cacc7841180b5021",
+    "service/cmd/plugin/settings.go"
+  ],
+  [
+    "5c47c246146c789e772678b933b6eb20cdf441cfa23263cb6b569f591389f2fd",
+    "service/cmd/plugin/settings_test.go"
+  ],
+  [
+    "2a2a41b4d43dacf31789743288255dfe75633f6418cd846eaa5ce746dd4551f8",
+    "service/cmd/plugin/sql_repair.go"
+  ],
+  [
+    "18b4a901dad146d2f623aab6d431b39317357bf5f5fd2fba8cb6577c1faa3332",
+    "service/cmd/plugin/sql_repair_test.go"
+  ],
+  [
+    "e82970cbdb7b082bac7e4872608930d7fbe45a37363693435cd5bb9c8fee9936",
+    "service/cmd/plugin/telemetry.go"
+  ],
+  [
+    "dae0185df68074402f6994320f75a49d708bf6eb1c5e5276a856c8cc5137ff90",
+    "service/cmd/plugin/telemetry_test.go"
+  ],
+  [
+    "66c1133825303d4674e9445532580bb9ac9a060ac3583bd61dd46926a62e4291",
+    "service/cmd/plugin/tr.json"
+  ],
+  [
+    "71f531f31a178a5f6690046ca20dd36cd69dee51984a8ed5b4fa649f90197192",
+    "service/cmd/plugin/verification.go"
+  ],
+  [
+    "4279b153192cae5a4d0917e4adfd46dc99ea95c9001cfba1e4e9201077c360f9",
+    "service/cmd/plugin/verification_test.go"
+  ],
+  [
+    "63abaddf9fc7adc8d043b51e6a0eaec9ae2204f31df1e86dd9a274321b6419cf",
+    "service/cmd/plugin/watch.go"
+  ],
+  [
+    "a040d889f5626fe5eb1236403eaf6b9d1e6b9edb29ab7f22a79c1f4eb34be332",
+    "service/cmd/plugin/watch_test.go"
+  ],
+  [
+    "d8fe06e4570ff65ecc49e19b96858ed80698c7e70ce2f35ff51066db6ec348bb",
+    "service/cmd/plugin/workspace.go"
+  ],
+  [
+    "ce3361818f866e36f578c3d8236f21f74f9e6c79037a08b5705a8edd26f4c492",
+    "service/go.mod"
+  ],
+  [
+    "4d0b949d734459c231a514a5da06da8d7c081248d1008f5a41bc6b0ab56707ae",
+    "service/go.sum"
+  ],
+  [
+    "7529cf1fde5dc96307f695482be119cd04f0260112dfa20a56113e3eaa047df1",
+    "service/internal/brief/chain.go"
+  ],
+  [
+    "efc8b7ce2a3f808bee56e64647acd07c1fd284348b4c2aabb7c9e3c1a4d70433",
+    "service/internal/brief/chain_test.go"
+  ],
+  [
+    "ea5f33828035bf7c15ad72edabce5f8581a5bd24487a2da5230a98cc27fa083d",
+    "service/internal/brief/engine.go"
+  ],
+  [
+    "6bfc06dac2dd1173814a9c535697e305b545598cfcd00c581de91b2e74cf42db",
+    "service/internal/brief/engine_test.go"
+  ],
+  [
+    "586496e0c7ca9565a38b56fb75339076c8c7dc8ae3536aa4fe5fe8c1f7888f78",
+    "service/internal/brief/local_memory.go"
+  ],
+  [
+    "da5f4cdc17b989fe7d3ea4f3935a578a0b78c5a3580f9a4e2218fdc708f4afb1",
+    "service/internal/brief/mail.go"
+  ],
+  [
+    "a2bcb3ae7cc052e95c5c19615b27127788a1238bdf11b78a6c1c2c14656719e1",
+    "service/internal/brief/mail_test.go"
+  ],
+  [
+    "1f038f72b2005e2b1b16479cbf4b1891a7a7e61f7233cf52fd04d8629e356bb6",
+    "service/internal/brief/normalize.go"
+  ],
+  [
+    "3df50e755fc2f432485137cdd2816ed783c98d0e37b6686400fb38294b63bc0f",
+    "service/internal/brief/normalize_test.go"
+  ],
+  [
+    "8f10a6733059c629996e6cfd3bb3ba304f46d0070f3c27cc53599df6c0bd38e9",
+    "service/internal/brief/pending.go"
+  ],
+  [
+    "300dfb1ca3d993a64dd0b2e793bd8d5dc5b7c6dc5e20b90e5ba41d13464cd0b3",
+    "service/internal/brief/pending_test.go"
+  ],
+  [
+    "504e805b3fd31c43ec9e174aab116881323954db49b9faa67dada790e5202260",
+    "service/internal/brief/performance.go"
+  ],
+  [
+    "f8c8cd966552fc3bfe12c2a2e40e2c6ba88a8e3a3ab834ba9f01541a709f0177",
+    "service/internal/brief/providers.go"
+  ],
+  [
+    "0f97f16987f2c14ac64f0083ba9569f3e32e4700e5b68ae0f19f2d41ec8177a1",
+    "service/internal/brief/trust.go"
+  ],
+  [
+    "c0abcebabf86a97aa623dfae1e5db9791464d737595e8b5424528f2490f34144",
+    "service/internal/brief/trust_test.go"
+  ],
+  [
+    "766ce16a9a3e4491acb52948e0c436425256c377a5a74ed35cfff2b29bec18af",
+    "service/simulation/catalog.json"
+  ],
+  [
+    "c0dc297af50dbd9dc396036a655301181bd495aff7dcc64e26c8524223ffbfce",
+    "service/simulation/impact.go"
+  ],
+  [
+    "4c26bcd846b72f6f1ce3150dd240c1c4dd6ca92b67c4f59c834f3e1c2bf60730",
+    "service/simulation/impact_test.go"
+  ],
+  [
+    "f75ce236a87f0b6d6f86b5a4b5c71a55dc8dcb8bfc57202e6c4889d9c951f533",
+    "service/simulation/tasks.json"
   ],
   [
     "fbf009b51ecbe64bb7133a70eefdb9a606e611e002aa4a1db833558a739600eb",
     "source_bundle.py"
   ],
   [
-    "eaf4076328666bdf88998d0bb5ffd5914379a98df6d143df8199824d51bbd213",
+    "7dc57f5c6659b65e5649ca04c6b5de74726f49ba09a2ecd7801b39e0fc0d1037",
     "test.sh"
   ]
 ]

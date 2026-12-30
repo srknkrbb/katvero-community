@@ -32,3 +32,5 @@ discovery/*
 !bundle/bao-*
 !bundle/okta-LICENSE
 !bundle/source.zip
+
+!bundle/api-*

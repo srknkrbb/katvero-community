@@ -5,19 +5,20 @@ base=$PWD
 python3 -B source_bundle.py
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir "$work/src"
-cp -R plugin/. "$work/src/"
-cd "$work/src"
+unzip -q delivery/v1/bundle/source.zip -d "$work"
+cd "$work/Katvero/plugin"
 npm ci --ignore-scripts --no-audit --no-fund
-npm --prefix dev/office ci --ignore-scripts --no-audit --no-fund
-python3 -B rebuild.py
-python3 - "$base/delivery/v1" <<'PY'
-import hashlib,sys
-from pathlib import Path
-out=Path(sys.argv[1])/'bundle'
-out.mkdir(exist_ok=True)
-data=Path('candidate.zip').read_bytes()
-(out/'plugin.zip').write_bytes(data)
-(out/'digest').write_text(hashlib.sha256(data).hexdigest()+'  plugin.zip\n')
-PY
+npm run typecheck
+npm run build
+GOBIN="$work/bin" go install github.com/magefile/mage@v1.15.0
+export GOFLAGS="-trimpath -buildvcs=false"
+"$work/bin/mage" build:linux
+"$work/bin/mage" build:linuxARM64
+python3 package.py "$base/delivery/v1/bundle/plugin.zip"
+cd "$base/delivery/v1/bundle"
+python3 -c 'import hashlib,pathlib;pathlib.Path("digest").write_text(hashlib.sha256(pathlib.Path("plugin.zip").read_bytes()).hexdigest()+"  plugin.zip\n")'
+cd "$work/Katvero/service"
+arch=${BAO_ARCH:-$(go env GOHOSTARCH)}
+case "$arch" in amd64|arm64) ;; *) exit 1;; esac
+GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -mod=readonly -buildvcs=false -trimpath -ldflags='-s -w' -o "$base/delivery/v1/bundle/api-$arch" ./cmd/plugin
 sh "$base/build-bao.sh"

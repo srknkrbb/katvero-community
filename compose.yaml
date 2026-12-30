@@ -25,6 +25,7 @@ services:
     - targets:/vol/targets
     - config:/vol/config
     - grafana:/vol/grafana
+    - cases:/vol/cases
     - metrics:/vol/metrics
     - logs:/vol/logs
     - memory:/vol/memory
@@ -270,6 +271,8 @@ services:
     - control:/control
     - settings:/settings
     - authmem:/auth
+    - appconf:/plugin-config
+    - apiaccess:/api-access
     - mailmem:/mail
     - targets:/targets
     - selection:/selection:ro
@@ -387,16 +390,14 @@ services:
     entrypoint:
     - /bin/sh
     - -c
-    - until test -s /run/katvero-auth/grafana-key && test -s /first/admin && test -S /run/katvero-bus/control.sock; do sleep 1;
+    - until test -s /run/katvero-auth/grafana-key && test -s /first/admin && test -s /opt/provision/plugins/app.yaml; do sleep 1;
       done; exec /bin/sh /katvero-start.sh
     volumes:
     - firstmem:/first:ro
     - plugins:/opt/katvero:ro
     - grafana:/var/lib/grafana
     - provision:/opt/provision:ro
-    - mirror:/run/katvero-inventory:ro
-    - selection:/run/katvero-selection
-    - bus:/run/katvero-bus:ro
+    - appconf:/opt/provision/plugins:ro
     - authmem:/run/katvero-auth:ro
     build:
       context: ./delivery/v1
@@ -405,7 +406,46 @@ services:
     networks:
     - web
     - observe
+    - bridge
+  katvero-api:
+    image: katvero-preview/api:1.0.1
+    build:
+      context: ./delivery/v1
+      target: api
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      setup:
+        condition: service_started
+    restart: unless-stopped
+    user: 472:472
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    volumes:
+    - cases:/var/lib/grafana
+    - apiaccess:/run/katvero-auth:ro
+    - mirror:/run/katvero-inventory:ro
+    - selection:/run/katvero-selection
+    - bus:/run/katvero-bus:ro
+    tmpfs:
+    - /tmp:uid=472,gid=472,mode=0700
+    networks: [bridge]
 volumes:
+  cases: {}
+  appconf:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=1m,uid=472,gid=472,mode=0700
+  apiaccess:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=1m,uid=472,gid=472,mode=0700
   plugins: {}
   control: {}
   settings: {}
@@ -466,6 +506,11 @@ volumes:
   cert: {}
   identity: {}
 networks:
+  bridge:
+    ipam:
+      config:
+      - subnet: 10.248.224.0/28
+    internal: true
   edge:
     internal: false
     ipam:
