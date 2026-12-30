@@ -1,0 +1,11 @@
+- name: Register validated monitoring jobs locally
+  hosts: localhost
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: Install validated scrape jobs atomically
+      ansible.builtin.copy:
+        src: /plan/desired.json
+        dest: /config/scrape.json
+        mode: '0600'
+      no_log: true

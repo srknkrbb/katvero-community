@@ -1,0 +1,32 @@
+{
+  "version": "0.5.2",
+  "profiles": {
+    "windows_logs": {
+      "name": "Windows · Alloy",
+      "kind": "windows",
+      "desired": {"agent": "alloy", "channels": ["Application", "Security", "System"]},
+      "verify": "windows_channels"
+    },
+    "vm_metrics": {
+      "name": "VMware · VM metrics",
+      "kind": "vm",
+      "desired": {"metrics": ["cpu", "memory", "power"]},
+      "verify": "vm_series"
+    },
+    "device_logs": {
+      "name": "Network · Syslog",
+      "kind": "switch",
+      "desired": {"collector": "alloy", "source_label": true},
+      "verify": "log_source"
+    }
+  },
+  "fixtures": {
+    "lab-win-01": {"site":"primary","kind":"windows","state":"ready","current":{"agent":"alloy","channels":["Application","System"]}},
+    "lab-win-02": {"site":"drc","kind":"windows","state":"ready","current":{"agent":"alloy","channels":["Application","Security","System"]}},
+    "lab-vm-01": {"site":"primary","kind":"vm","state":"ready","current":{"metrics":["power"]}},
+    "lab-switch-01": {"site":"drc","kind":"switch","state":"ready","current":{"collector":"alloy","source_label":false}},
+    "lab-unknown-01": {"site":"primary","kind":"unknown","state":"unverified","current":{}},
+    "lab-offline-01": {"site":"drc","kind":"vm","state":"offline","current":{}},
+    "lab-held-01": {"site":"primary","kind":"windows","state":"held","current":{}}
+  }
+}

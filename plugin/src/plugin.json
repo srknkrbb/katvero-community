@@ -1,0 +1,42 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "app",
+  "id": "katvero-signalbrief-app",
+  "name": "Katvero",
+  "backend": true,
+  "executable": "gpx_signalbrief",
+  "autoEnabled": false,
+  "info": {
+    "author": {
+      "name": "Katvero"
+    },
+    "description": "Review monitoring evidence, dependencies and simulation decisions. Export read-only Grafana results.",
+    "keywords": [
+      "incidents",
+      "alerting",
+      "diagnostics"
+    ],
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [],
+    "screenshots": [],
+    "version": "1.0.0-rc.26",
+    "updated": "2026-12-26"
+  },
+  "includes": [
+    {
+      "type": "page",
+      "name": "Katvero",
+      "path": "/a/katvero-signalbrief-app",
+      "role": "Viewer",
+      "addToNav": true,
+      "defaultNav": true
+    }
+  ],
+  "dependencies": {
+    "grafanaDependency": ">=12.0.0",
+    "plugins": []
+  }
+}

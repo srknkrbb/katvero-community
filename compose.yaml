@@ -1,0 +1,488 @@
+name: katvero-community-preview
+services:
+  init:
+    image: katvero-preview/init:1.1.0-community-preview
+    network_mode: none
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - SETUID
+    - SETGID
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /seed:uid=472,gid=472,mode=0700
+    command:
+    - python
+    - -IB
+    - /app/bootstrap.py
+    volumes:
+    - plugins:/vol/plugins
+    - control:/vol/control
+    - settings:/vol/settings
+    - provision:/vol/provision
+    - targets:/vol/targets
+    - config:/vol/config
+    - grafana:/vol/grafana
+    - metrics:/vol/metrics
+    - logs:/vol/logs
+    - memory:/vol/memory
+    - selection:/vol/selection
+    - mirror:/vol/mirror
+    - dispatch:/vol/dispatch
+    - bus:/vol/bus
+    - base:/vol/base
+    - marker:/vol/marker
+    - vaultdata:/vol/vaultdata
+    - escrow:/vol/escrow
+    - cert:/vol/cert
+    - identity:/vol/identity
+    build:
+      context: ./delivery/v1
+      target: init
+    pull_policy: build
+    read_only: true
+  cert-init:
+    user: 472:472
+    restart: 'no'
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: katvero-preview/cert-init:1.1.0-community-preview
+    build:
+      context: ./delivery/v1
+      target: cert-init
+    network_mode: none
+    volumes:
+    - cert:/cert
+    - identity:/identity
+    command:
+    - python
+    - -B
+    - /app/provision.py
+    - tls
+    pull_policy: build
+  vault:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      cert-init:
+        condition: service_completed_successfully
+    image: katvero-preview/vault:1.1.0-community-preview
+    entrypoint:
+    - /bin/bao
+    - server
+    - -config=/config.hcl
+    read_only: true
+    tmpfs:
+    - /tmp
+    volumes:
+    - vaultdata:/vault-data
+    - cert:/cert:ro
+    build:
+      context: ./delivery/v1
+      target: vault
+    pull_policy: build
+    networks:
+    - secrets
+  vault-init:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+    - vault
+    image: katvero-preview/vault-init:1.1.0-community-preview
+    read_only: true
+    volumes:
+    - identity:/identity
+    - escrow:/escrow
+    command:
+    - python
+    - -B
+    - /app/provision.py
+    build:
+      context: ./delivery/v1
+      target: vault-init
+    pull_policy: build
+    networks:
+    - secrets
+  ansible:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: katvero-preview/ansible:1.1.0-community-preview
+    build:
+      context: ./delivery/v1
+      target: ansible
+    network_mode: none
+    read_only: true
+    tmpfs:
+    - /tmp
+    volumes:
+    - plan:/plan:ro
+    - config:/config
+    command:
+    - python
+    - -IB
+    - /app/runner.py
+    pull_policy: build
+    mem_limit: 256m
+  gateway:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: katvero-preview/gateway:1.1.0-community-preview
+    ports:
+    - 127.0.0.1:18976:8080
+    read_only: true
+    tmpfs:
+    - /tmp
+    entrypoint:
+    - nginx
+    - -g
+    - daemon off;
+    build:
+      context: ./delivery/v1
+      target: gateway
+    pull_policy: build
+    networks:
+    - edge
+    - web
+  enrollment:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: katvero-preview/enrollment:1.1.0-community-preview
+    read_only: true
+    volumes:
+    - firstmem:/first
+    - marker:/marker
+    command:
+    - python
+    - -IB
+    - /app/first_run.py
+    build:
+      context: ./delivery/v1
+      target: enrollment
+    pull_policy: build
+    networks:
+    - web
+  metrics:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: katvero-preview/metrics:1.1.0-community-preview
+    volumes:
+    - metrics:/storage
+    - targets:/targets:ro
+    - config:/config:ro
+    - profiles:/profiles:ro
+    command:
+    - -storageDataPath=/storage
+    - -promscrape.config=/config/scrape.json
+    - -search.latencyOffset=0s
+    - -promscrape.fileSDCheckInterval=10s
+    - -promscrape.configCheckInterval=5s
+    build:
+      context: ./delivery/v1
+      target: metrics
+    pull_policy: build
+    networks:
+    - observe
+  logs:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: katvero-preview/logs:1.1.0-community-preview
+    volumes:
+    - logs:/loki
+    command:
+    - -config.file=/etc/loki/katvero.yaml
+    build:
+      context: ./delivery/v1
+      target: logs
+    pull_policy: build
+    networks:
+    - observe
+  setup:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+    - vault-init
+    image: katvero-preview/setup:1.1.0-community-preview
+    read_only: true
+    environment:
+      KATVERO_VAULT_STATE: '1'
+    volumes:
+    - identity:/identity:ro
+    - plan:/plan
+    - intake:/intake
+    - profiles:/profiles
+    - base:/base:ro
+    - config:/config:ro
+    - runtime:/runtime
+    - control:/control
+    - settings:/settings
+    - authmem:/auth
+    - mailmem:/mail
+    - targets:/targets
+    - selection:/selection:ro
+    - mirror:/mirror:ro
+    - dispatch:/dispatch
+    - bus:/tmp
+    command:
+    - python
+    - -IB
+    - /app/control.py
+    build:
+      context: ./delivery/v1
+      target: setup
+    pull_policy: build
+    networks:
+    - secrets
+    - observe
+    mem_limit: 192m
+  receiver:
+    image: katvero-preview/receiver:1.1.0-community-preview
+    build: {context: ./delivery/v1, target: receiver}
+    pull_policy: build
+    user: 472:472
+    read_only: true
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    command: [python, -IB, /app/receiver.py]
+    volumes: [intake:/intake:ro]
+    networks: [observe]
+  collector:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: katvero-preview/collector:1.1.0-community-preview
+    read_only: true
+    environment:
+      KATVERO_VAULT_STATE: '1'
+    volumes:
+    - runtime:/runtime:ro
+    - settings:/settings:ro
+    - memory:/state
+    - mirror:/mirror
+    - selection:/selection:ro
+    - dispatch:/dispatch
+    command:
+    - python
+    - -IB
+    - /app/collector.py
+    build:
+      context: ./delivery/v1
+      target: collector
+    pull_policy: build
+    networks:
+    - observe
+  mailer:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: katvero-preview/mailer:1.1.0-community-preview
+    read_only: true
+    volumes:
+    - mailmem:/mail:ro
+    - dispatch:/state
+    command:
+    - python
+    - -IB
+    - /app/connectors.py
+    build:
+      context: ./delivery/v1
+      target: mailer
+    pull_policy: build
+    networks:
+    - observe
+  grafana:
+    user: 472:472
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: katvero-preview/grafana:1.1.0-community-preview
+    environment:
+      GF_SECURITY_ALLOW_EMBEDDING: 'true'
+      GF_AUTH_LOGIN_COOKIE_NAME: katvero_session
+      GF_USERS_DEFAULT_THEME: dark
+      GF_SECURITY_SECRET_KEY__FILE: /run/katvero-auth/grafana-key
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /first/admin
+      GF_SERVER_ROOT_URL: http://127.0.0.1:18976/
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_SMTP_ENABLED: 'false'
+      GF_PATHS_PLUGINS: /opt/katvero
+      GF_PATHS_PROVISIONING: /opt/provision
+      GF_USERS_DEFAULT_LANGUAGE: tr-TR
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: katvero-signalbrief-app,prometheus
+      GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: 'true'
+    entrypoint:
+    - /bin/sh
+    - -c
+    - until test -s /run/katvero-auth/grafana-key && test -s /first/admin && test -S /run/katvero-bus/control.sock; do sleep 1;
+      done; exec /bin/sh /katvero-start.sh
+    volumes:
+    - firstmem:/first:ro
+    - plugins:/opt/katvero:ro
+    - grafana:/var/lib/grafana
+    - provision:/opt/provision:ro
+    - mirror:/run/katvero-inventory:ro
+    - selection:/run/katvero-selection
+    - bus:/run/katvero-bus:ro
+    - authmem:/run/katvero-auth:ro
+    build:
+      context: ./delivery/v1
+      target: grafana
+    pull_policy: build
+    networks:
+    - web
+    - observe
+volumes:
+  plugins: {}
+  control: {}
+  settings: {}
+  provision: {}
+  targets: {}
+  config: {}
+  grafana: {}
+  metrics: {}
+  logs: {}
+  memory: {}
+  selection: {}
+  mirror: {}
+  dispatch: {}
+  bus: {}
+  firstmem:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=16m,uid=472,gid=472,mode=0700
+  runtime:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=16m,uid=472,gid=472,mode=0700
+  authmem:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=16m,uid=472,gid=472,mode=0700
+  mailmem:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=16m,uid=472,gid=472,mode=0700
+  intake:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=4m,uid=472,gid=472,mode=0700"}
+  profiles:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=16m,uid=472,gid=472,mode=0700
+  plan:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=16m,uid=472,gid=472,mode=0700
+  base: {}
+  marker: {}
+  vaultdata: {}
+  escrow: {}
+  cert: {}
+  identity: {}
+networks:
+  edge:
+    internal: false
+    ipam:
+      config:
+      - subnet: 10.248.220.0/24
+  web:
+    internal: true
+    ipam:
+      config:
+      - subnet: 10.248.221.0/24
+  observe:
+    internal: true
+    ipam:
+      config:
+      - subnet: 10.248.222.0/24
+  secrets:
+    internal: true
+    ipam:
+      config:
+      - subnet: 10.248.223.0/24

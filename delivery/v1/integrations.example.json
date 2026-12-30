@@ -1,0 +1,27 @@
+{
+  "integrations": {
+    "smtp": {
+      "host": "smtp.example.test", "port": 587, "user": "notifications",
+      "sender": "alerts@example.test", "recipient": "ops@example.test", "window": 60
+    },
+    "ad": {
+      "host": "dc.example.test", "port": 636,
+      "bind_dn": "CN=monitor-reader,OU=Service,DC=example,DC=test",
+      "base_dn": "DC=example,DC=test",
+      "groups": {
+        "Admin": "CN=monitor-admin,OU=Groups,DC=example,DC=test",
+        "Editor": "CN=monitor-edit,OU=Groups,DC=example,DC=test",
+        "Viewer": "CN=monitor-view,OU=Groups,DC=example,DC=test"
+      }
+    },
+    "akvorado": {
+      "url": "https://flows.example.test:8443", "user": "flow_reader",
+      "table": "akvorado.flows", "minutes": 5,
+      "aliases": {"192.0.2.10":"web.example.test:9100","192.0.2.11":"db.example.test:9100"}
+    },
+    "vault": {
+      "url": "https://vault.example.test:8200", "mount": "kv", "path": "katvero/monitor",
+      "fields": {"ad":"directory", "smtp":"mail", "akvorado":"clickhouse"}
+    }
+  }
+}

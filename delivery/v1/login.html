@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Katvero · Giriş</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;min-height:100vh;background:radial-gradient(ellipse at 30% 25%,#153440,transparent 62%),#081320;color:#f0f6ff;font:16px/1.55 system-ui}
+main{width:min(440px,94%);padding:38px;background:#102237;border:1px solid #2a485d;border-radius:20px;box-shadow:0 25px 90px #0004}
+header{display:flex;align-items:center;gap:12px;font-size:25px;font-weight:680}
+svg{width:40px;height:40px}
+h1{font-size:26px;margin:28px 0 18px}
+label,small{color:#b6c9db}
+input,button{display:block;width:100%;margin:7px 0 17px;border:1px solid #3b566d;border-radius:9px;padding:12px;color:white;background:#091625;font:inherit}
+input:focus{outline:2px solid #63e8c4}
+button{background:#63e8c4;color:#072324;font-weight:700;cursor:pointer;margin-top:28px}
+button:disabled{opacity:.65}
+p{color:#ffd09c}
+</style>
+<main>
+<header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#63e8c4"/><path d="M11 9v22m18-22L17 20l12 11" stroke="#092032" stroke-width="4.5" fill="none"/></svg>Katvero</header>
+<h1>Oturum açın</h1>
+<form method="post" action="/login">
+<label>Kullanıcı adı<input name="user" required autocomplete="username" autofocus></label>
+<label>Parola<input name="password" type="password" required autocomplete="current-password"></label>
+<p role="alert"></p>
+<button>Katvero’ya giriş yap</button>
+</form>
+<p><a style="color:#79d9ff" href="/source.zip" download>Katvero · AGPL-3.0 · Kaynak kodunu indir / Download source</a></p>
+<small>İzleme ve operasyon merkezi</small>
+</main>
+<script>
+const form=document.querySelector('form'),button=form.querySelector('button'),statusText=form.querySelector('p');
+form.onsubmit=async event=>{
+ event.preventDefault();
+ button.disabled=true;
+ statusText.textContent='';
+ try{
+   const response=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form))),redirect:'error'});
+   if(!response.ok)throw Error();
+   location.replace('/a/katvero-signalbrief-app?kiosk');
+ }catch{
+   statusText.textContent='Oturum açılamadı. Hesabınızı ve bağlantınızı kontrol edin.';
+   button.disabled=false;
+ }finally{form.elements.password.value=''}
+};
+</script></html>

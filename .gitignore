@@ -1,0 +1,17 @@
+.env
+.env.*
+*.key
+*.pem
+*.crt
+*.kubeconfig
+*.sqlite*
+*.db
+*.log
+*.zip
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+private-preview/
+dist/
+delivery/v1/bundle/
