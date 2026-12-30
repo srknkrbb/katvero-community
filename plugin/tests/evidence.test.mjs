@@ -1,0 +1,56 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parse, initial, explain } from "../src/evidence.ts";
+const targets = ["logs:3100", "metrics:8428"];
+test("target follow-up keeps time range and intent", () => {
+  const first = parse("Any errors in the last hour?", initial, targets);
+  const next = parse("What about logs:3100?", first, targets);
+  assert.deepEqual(next, {
+    intent: "errors",
+    minutes: 60,
+    target: "logs:3100",
+  });
+  assert.equal(parse("all targets", next, targets).target, "");
+  assert.equal(
+    parse("Which targets went down?", initial, targets).intent,
+    "metrics",
+  );
+});
+test("unsupported requests and missing sources", () => {
+  for (const q of [
+    "Restart the server",
+    "errors for 7 days",
+    "logs for 2 hours",
+    "logs on unknown:123",
+  ])
+    assert.equal(parse(q, initial, targets).intent, "help");
+  const empty = {
+    up: null,
+    alerts: null,
+    errors: null,
+    logs: null,
+    failures: null,
+  };
+  assert.match(explain(empty, initial)[0], /unavailable/);
+  assert.doesNotMatch(
+    explain(empty, initial)[0],
+    /No matching error|No firing alert/,
+  );
+});
+test("matching errors and failed scrapes are limited to the selected instance", () => {
+  const a = { name: "logs:3100", value: 0, at: 1 },
+    b = { name: "metrics:8428", value: 1, at: 1 };
+  const signals = {
+    up: [a, b],
+    failures: [a, b],
+    alerts: [],
+    logs: [{ ...a, value: 12 }, b],
+    errors: [{ ...a, value: 3 }],
+  };
+  assert.match(explain(signals, initial)[0], /Both signals/);
+  assert.doesNotMatch(
+    explain(signals, { ...initial, target: b.name })[0],
+    /Both signals|logs:3100/,
+  );
+  assert.equal(parse("errors on logs:31001", initial, targets).intent, "help");
+});

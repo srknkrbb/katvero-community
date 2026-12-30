@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-preview.3
+
+- Pin the React renderer for the bundled Grafana, open a new English workspace and investigate signals with guided queries.
+
 ## 1.0.2
 
 - Restrict outbound requests to the fixed Katvero API endpoint at the HTTP transport boundary. Reject unexpected destinations and redirects.

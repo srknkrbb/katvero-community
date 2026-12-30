@@ -114,7 +114,7 @@ the following restrictions:
 
 3. This notice may not be removed or altered from any source distribution.
 
-react-dom@19.3.1, react-reconciler@0.31.0, scheduler@0.25.0, use-sync-external-store@1.7.0
+react-dom@19.2.8, react-reconciler@0.31.0, scheduler@0.25.0, use-sync-external-store@1.7.0
 MIT License
 
 Copyright (c) Meta Platforms, Inc. and affiliates.

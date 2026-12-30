@@ -1,3 +1,4 @@
+import {Workspace,screenKeys} from "./workspace";
 import {askOperator, DecisionHost} from "./decision";
 import * as scene from "./office/scene";
 import * as React from "react";
@@ -10961,7 +10962,7 @@ function OperationsDesk({ t, go, page }: { page: string; t: Translator; go: (pag
       <style>{opsStyle}</style>
       <div className="sixline">
         <span className="sixbadge">
-          ● {t("Lab · simulated devices", "Laboratuvar · örnek cihazlar")} · {"1.0.2"}
+          ● {t("Lab · simulated devices", "Laboratuvar · örnek cihazlar")} · {"1.1.0-preview.3"}
         </span>
         <div className="sixg">
           <select
@@ -11695,7 +11696,7 @@ function ModuleChecks({t}: {t: Translator}) {
   const labels=[t("Inventory","Envanter"),t("Flow groups","Akış grupları"),t("Cases","Vakalar"),t("Rule history","Kural geçmişi")];
   return <section aria-live="polite">
     <p>Katvero {baseline.plugin} · {t("Read-only snapshot","Salt okunur anlık kontrol")} {stamp?new Date(stamp).toLocaleTimeString():""}</p>
-    <select aria-label={t("Customer","Müşteri")} value={org||customers[0]?.Org||0}
+    <select aria-label={t("Workspace","Müşteri")} value={org||customers[0]?.Org||0}
       onChange={e=>{show([]);at(0);select(Number(e.target.value))}}>
       {customers.map(c=><option key={c.Org} value={c.Org}>{c.Name}</option>)}
     </select>{" "}
@@ -15070,7 +15071,7 @@ type RunRecord = {
   versions: Labels;
   snapshots: Record<string, Labels>;
 };
-const baseline: Labels = JSON.parse("{\"grafana\":\"13.3.2\",\"logs\":\"3.7.11\",\"metrics\":\"v1.157.0\",\"local\":\"1643806f19c1\",\"plugin\":\"1.0.2\"}");
+const baseline: Labels = JSON.parse("{\"grafana\":\"13.3.2\",\"logs\":\"3.7.11\",\"metrics\":\"v1.157.0\",\"local\":\"1643806f19c1\",\"plugin\":\"1.1.0-preview.3\"}");
 const testNames: Record<string, [string, string]> = {
   ui: ["Interface and permissions", "Arayüz ve yetkiler"],
   backend: ["Go backend", "Go arka ucu"],
@@ -18743,7 +18744,7 @@ function Katvero({
   initial?: Impact;
   tr: boolean;
 }) {
-  const [tr, language] = React.useState(()=>{try {return localStorage.getItem("katvero.language")!=="en"} catch {return initialLanguage}});
+  const [tr, language] = React.useState(false);
   const enTasks: Record<string, [string, string]> = {
     metric_scope: [
       "Metric coverage",
@@ -18799,7 +18800,20 @@ function Katvero({
   const [busy, wait] = React.useState(false);
   const [reviewTarget, setReviewTarget] =
     React.useState<ResponseKey>("channels");
-  const [tab, choose] = React.useState(labPreview ? "validation" : "home");
+  const [tab, setTab] = React.useState(labPreview ? "validation" : "home");
+  const [canConfigure, allowSetup] = React.useState(false);
+  const [workspaceName, nameWorkspace] = React.useState("");
+  const modern = !!(board.msp && board.inventoryOnly);
+  function choose(key:string){
+    if(modern && screenKeys.has(key) && window.location.hash!=="#"+key) window.location.hash=key;
+    setTab(key);
+  }
+  React.useEffect(()=>{
+    if(!modern) return;
+    function route(){const hash=window.location.hash.slice(1);setTab(screenKeys.has(hash)?hash:"overview")}
+    window.addEventListener("hashchange",route);
+    return ()=>window.removeEventListener("hashchange",route);
+  },[modern]);
   const [zone, filter] = React.useState("");
   const session =
     board.reviews.find((r) => r.ID === current) || board.reviews[0];
@@ -18821,11 +18835,23 @@ function Katvero({
       }
       if (res.msp && !board.msp) {
         const screen=window.location.hash.slice(1);
-        if(screen==="discovery"||screen==="integrations"||screen==="connections") choose(screen);
-        else {
-          try {const state=await getBackendSrv().get<{completed:boolean}>(base+"api/office/setup");choose(state.completed?"msp":"connections")}
-          catch {choose("msp")}
-        }
+        if(res.inventoryOnly){
+          let start="overview";
+          // Inventory responses always carry Viewer, even for a Grafana admin.
+          // Only the admin-only setup endpoint can unlock configuration menus.
+          if(res.msp){
+            try{
+              const response=await fetch(base+"api/office/setup",{credentials:"same-origin",mode:"same-origin",cache:"no-store"});
+              if(!response.ok)throw Error();
+              const state:KSetup=await response.json();
+              if(!Number.isInteger(state.revision))throw Error();
+              allowSetup(true);
+              nameWorkspace(state.customer?.name||"");
+              if(!state.customer) start="connections";
+            }catch { allowSetup(false);nameWorkspace("") }
+          }
+          setTab(screenKeys.has(screen)?screen:start);
+        }else setTab("msp");
       }
       if (!res.msp && (tab === "msp" || tab === "topology")) choose("home");
       set(res);
@@ -18938,6 +18964,21 @@ function Katvero({
   };
   if (board.inventoryOnly && !board.msp)
     return <p>{t("No inventory access", "Envanter erişim yetkiniz yok")}</p>;
+  if(!initial && !board.role) return <div style={{padding:32}}>{err?"Unable to load Katvero. Check your access and refresh.":"Loading Katvero…"}</div>;
+  if(modern){
+    const admin=canConfigure;
+    const wizard=["connections","integrations","discovery","credentials","policies","history"].includes(tab);
+    return <div className="sb kf" lang="en"><style>{css+layout}</style>
+      <Workspace tab={tab} go={choose} admin={admin} name={workspaceName}>
+        {wizard && admin && <PortableWizard key={tab} section={tab} setName={nameWorkspace} t={t} manage={tab!=="connections"} discovery={tab==="discovery"} go={choose}/>}
+        {tab==="office" && <OfficeHost t={t}/>}
+        {tab==="ai-live" && <PublishedInventory org={1} t={t} aiOnly/>}
+        {tab==="checks" && <ModuleChecks t={t}/>}
+        {(tab==="msp" || tab==="topology") && <MSPCenter key={tab} section={tab} t={t} published/>}
+        {tab.startsWith("monitor-") && <MonitoringPanel section={tab.slice(8)} t={t}/>}
+      </Workspace>
+    </div>;
+  }
   const pages = board.msp
     ? [
         ...(board.telemetry ? workspacePages(t) : []), ["connections",t("Setup wizard","İlk kurulum"),"M3 12h18M12 3v18"], ["integrations",t("Integrations","Entegrasyonlar"),"M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z"], ["discovery",t("Discovery","Keşif"),"M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12M15 15l6 6"], ["office",t("Agent Office","Ajan Ofisi"),"M2 8l10-5 10 5v9l-10 5-10-5z M2 8l10 5 10-5 M12 13v9"], ["ai-live",t("AI case center","Yapay Zekâ Vaka Merkezi"),"M4 4h16v12H9l-5 4z M8 8h8 M8 12h5"],
@@ -22603,7 +22644,7 @@ function LearnedAdvice({
 
 type KDevice={ID:string;Name:string;Site:string;Selected:boolean;Network?:string;Up:boolean};
 type KSetup={vaultState?:boolean;services:Record<string,any>;policies:Record<string,boolean>;missing:string[];customer?:{id:string;name:string;networks:string[]};cas:string[];readers:string[];cfg:Record<string,any>;revision:number;stored:string[];linked:string[];mail:boolean;queue:Record<string,number>;signals:Record<string,any>;completed:boolean;external:boolean;undo:boolean;history:{device?:string;profile?:string;result?:string;name:string;at:number;actor:string;action:string}[]};
-function PortableWizard({t,manage,go,discovery}:{t:Translator;discovery:boolean;manage:boolean;go:(s:string)=>void}){
+function PortableWizard({t,manage,go,discovery,section,setName}:{section?:string;setName?:(v:string)=>void;t:Translator;discovery:boolean;manage:boolean;go:(s:string)=>void}){
  const [eventName,eventPick]=React.useState("");
  const [localFile,chooseFile]=React.useState<File|null>(null);
  const [chosen,selectService]=React.useState("");
@@ -22612,8 +22653,8 @@ function PortableWizard({t,manage,go,discovery}:{t:Translator;discovery:boolean;
  const [secret,pass]=React.useState(""),[token,vault]=React.useState(""),[tokens,keys]=React.useState<Record<string,string>>({}),[linked,link]=React.useState(false);
  const [ca,cert]=React.useState(""),[resetCA,reset]=React.useState(false),[people,allow]=React.useState("");
  const [busy,lock]=React.useState(false),[msg,note]=React.useState(""),[err,error]=React.useState(false),[confirm,ask]=React.useState("");
- const url=base+"api/office/",names:Record<string,string>={intake:t("Event receiver TLS","Olay alıcısı TLS"),discovery:t("Service catalog","Servis kataloğu"),targets:t("Monitoring target file","İzleme hedefleri dosyası"),heading:t("Customer heading","Müşteri başlığı"),customer:t("Customer","Müşteri"),sources:t("Data sources","Veri kaynakları"),smtp:"SMTP",akvorado:"Akvorado",ad:"Active Directory",vault:"Vault",all:t("All settings","Tüm ayarlar")};
- const actions:Record<string,string>={importCatalog:t("Stored in Vault","Vault’a kaydedildi"),discover:t("Catalog synchronized","Katalog eşitlendi"),enroll:t("Verification completed","Doğrulama tamamlandı"),withdraw:t("Service removed","Servis çıkarıldı"),automatic:t("Automatic repair enabled","Otomatik onarım açıldı"),manual:t("Approval required","Onay gerekli"),repair:t("File restored","Dosya yeniden oluşturuldu"),customer:t("Customer saved","Müşteri kaydedildi"),save:t("Saved","Kaydedildi"),undo:t("Restored","Geri alındı"),finish:t("Setup completed","Kurulum tamamlandı"),send:t("Delivery enabled","Gönderim açıldı"),pause:t("Delivery paused","Gönderim durduruldu")};
+ const url=base+"api/office/",names:Record<string,string>={intake:t("Event receiver TLS","Olay alıcısı TLS"),discovery:t("Service catalog","Servis kataloğu"),targets:t("Monitoring target file","İzleme hedefleri dosyası"),heading:t("Customer heading","Müşteri başlığı"),customer:t("Workspace","Müşteri"),sources:t("Data sources","Veri kaynakları"),smtp:"SMTP",akvorado:"Akvorado",ad:"Active Directory",vault:"Vault",all:t("All settings","Tüm ayarlar")};
+ const actions:Record<string,string>={importCatalog:t("Stored in Vault","Vault’a kaydedildi"),discover:t("Catalog synchronized","Katalog eşitlendi"),enroll:t("Verification completed","Doğrulama tamamlandı"),withdraw:t("Service removed","Servis çıkarıldı"),automatic:t("Automatic repair enabled","Otomatik onarım açıldı"),manual:t("Approval required","Onay gerekli"),repair:t("File restored","Dosya yeniden oluşturuldu"),customer:t("Workspace saved","Müşteri kaydedildi"),save:t("Saved","Kaydedildi"),undo:t("Restored","Geri alındı"),finish:t("Setup completed","Kurulum tamamlandı"),send:t("Delivery enabled","Gönderim açıldı"),pause:t("Delivery paused","Gönderim durduruldu")};
  const blanks:Record<string,any>={smtp:{host:"",port:587,user:"",sender:"",recipient:"",window:60},akvorado:{url:"",user:"",table:"akvorado.flows",minutes:5,aliases:{}},ad:{host:"",port:636,bind_dn:"",base_dn:"",groups:{}},vault:{url:"",mount:"kv",path:"",fields:{}}};
  const summaries:Record<string,string>={smtp:t("Group alerts and deliver recommendations","Alarmları birleştir ve önerileri ilet"),akvorado:t("ClickHouse traffic and device links","ClickHouse trafiği ve cihaz bağlantıları"),ad:t("LDAPS sign-in and organization roles","LDAPS ile giriş ve organizasyon rolleri"),vault:t("Read service credentials from KV v2","Servis kimliklerini KV v2 üzerinden al")};
  const glyph:Record<string,string>={smtp:"M2 5h20v14H2z M2 6l10 8L22 6",akvorado:"M3 7h17l-4-4m5 14H4l4 4M2 7v0m20 10v0",ad:"M4 20v-2a6 6 0 0112 0v2M10 3a4 4 0 110 8 4 4 0 010-8M17 4a4 4 0 010 7M18 13q4 1 4 7",vault:"M4 10h16v11H4zM7 10V7a5 5 0 0110 0v3M12 14v3",sources:"M4 5q8-6 16 0v14q-8 6-16 0zM4 5q8 6 16 0M4 12q8 6 16 0"};
@@ -22657,7 +22698,7 @@ function PortableWizard({t,manage,go,discovery}:{t:Translator;discovery:boolean;
    if(action==="test"){note(tests[edit]);return}
    clear();open("");form({});
    if(action==="save")form({networks:result.customer?.networks.join(", ")||""});
-   if(action==="customer"){form({networks:result.customer.networks.join(", ")});if(manage)move(1)}
+   if(action==="customer"){setName?.(result.customer.name);form({networks:result.customer.networks.join(", ")});if(manage)move(1)}
    if(action==="finish")move(4);
    note((actions[action]||t("Connection removed","Bağlantı kaldırıldı"))+(edit==="ad"?t(" · Grafana reloads in a few seconds."," · Grafana birkaç saniye içinde yeniden açılır."):""));
   }catch(e){trouble(e)}finally{lock(false)}
@@ -22677,7 +22718,7 @@ function PortableWizard({t,manage,go,discovery}:{t:Translator;discovery:boolean;
  const passwords=(k:string)=>view?.stored.includes(k)?t("Saved · leave blank to keep","Kayıtlı · korumak için boş bırakın"):t("Not stored","Kayıtlı değil");
  const pairs:string[][]=draft.pairs||Object.entries(draft.aliases||{});
  const targetRows:any[]=draft.targets||[];
- const links=Object.keys(blanks);
+ const links=Object.keys(blanks).filter(k=>section==="credentials"?k==="vault":section==="integrations"?k!=="vault":true);
  const confirmText:Record<string,string>={importCatalog:t("Replace the approved service catalog in local Vault? Removed or changed services stop being monitored.","Yerel Vault servis kataloğu değiştirilsin mi? Kaldırılan veya değişen servislerin izlemesi durur."),discover:t("Sync this customer's approved Vault catalog? Removed or changed profiles lose monitoring.","Müşterinin onaylı Vault kataloğu eşitlensin mi? Kaldırılan veya değişen profillerin izlemesi durur."),enroll:t("Verify the approved exporter and enable monitoring on success?","Onaylı metrik servisi doğrulanıp başarılıysa izleme açılsın mı?"),withdraw:t("Remove this service from monitoring?","Bu servis izlemeden çıkarılsın mı?"),repair:names[eventName]+t(" · Restore the missing file from saved settings?"," · Eksik dosya kayıtlı ayarlardan oluşturulsun mu?"),automatic:names[eventName]+t(" · Automatically restore whenever missing?"," · Dosya eksildiğinde otomatik olarak oluşturulsun mu?"),manual:names[eventName]+t(" · Require approval?"," · Yönetici onayı zorunlu olsun mu?"),send:t("Send queued active alerts to the saved recipient?","Kuyruktaki aktif alarmlar kayıtlı alıcıya gönderilsin mi?"),undo:t("Restore the previous settings? Delivery will pause. LDAP changes restart Grafana.","Önceki ayarlara dönülsün mü? Gönderim durur. LDAP değiştiyse Grafana yeniden açılır."),remove:t("Remove this connection?","Bu bağlantı kaldırılsın mı?"),save:t("Apply the LDAP role changes and restart this Grafana?","LDAP rollerini uygulayıp bu Grafana örneğini yeniden başlatmak istiyor musunuz?")};
  return <section className="kvsetup"><style>{`
  .kvsetup{container-type:inline-size;border:0!important;margin-top:0!important;--mint:#5ee3c3;--line:#334359;color:#e5edf7;font-size:14px;max-width:1150px;margin:0 auto;padding:8px 0 28px}
@@ -22736,12 +22777,12 @@ function PortableWizard({t,manage,go,discovery}:{t:Translator;discovery:boolean;
  {view.cas.includes(edit)&&<label className="tick"><input type="checkbox" checked={resetCA} onChange={e=>{cert("");reset(e.target.checked)}}/>{t("Remove custom CA","Özel CA kaydını kaldır")}</label>}</details>
  <div className="kzfoot"><div className="kzmini">{btn(cancel,()=>begin(""))}{current[edit]&&edit!=="sources"&&btn(t("Disconnect","Bağlantıyı kaldır"),()=>ask("remove"))}</div><div className="kzmini">{btn(t("Test connection","Bağlantıyı test et"),()=>act("test"))}{btn(t("Verify and save","Doğrula ve kaydet"),()=>edit==="ad"||edit==="vault"&&view.linked.includes("ad")?ask("save"):act("save"),true)}</div></div></div>}
  {view&&!edit&&step===0&&<div className="kzcard">
- <div className="kzrow"><div className="kzhead">{icon("sources")}{view.customer?.name||t("Create your customer","İlk müşterinizi oluşturun")}</div>
+ <div className="kzrow"><div className="kzhead">{icon("sources")}{view.customer?.name||t("Create your workspace","İlk müşterinizi oluşturun")}</div>
  {view.customer&&<span className="kzpill on">{view.customer.id.slice(0,10)}</span>}</div>
- <small>{t("One customer per installation. Subnets classify observed targets without scanning or signing in.","Her kurulum tek müşteriye ayrılır. Alt ağlar gözlenen hedefleri sınıflandırır. Tarama ve oturum açma yapılmaz.")}</small>
- <div className="kzfields">{!view.customer&&field("name",t("Customer name","Müşteri adı"))}
+ <small>{t("One workspace per installation. Subnets group observed targets without scanning or signing in.","Her kurulum tek müşteriye ayrılır. Alt ağlar gözlenen hedefleri sınıflandırır. Tarama ve oturum açma yapılmaz.")}</small>
+ <div className="kzfields">{!view.customer&&field("name",t("Workspace name","Müşteri adı"))}
  {field("networks",t("Private subnets · optional","Özel alt ağlar · isteğe bağlı"),"10.240.101.0/24, 10.240.102.0/24")}</div>
- <div className="kzmini">{btn(view.customer?t("Save subnets","Alt ağları kaydet"):t("Create customer","Müşteri oluştur"),()=>act("customer"),!view.customer,!view.customer&&!draft.name?.trim())}</div>
+ <div className="kzmini">{btn(view.customer?t("Save subnets","Alt ağları kaydet"):t("Create workspace","Müşteri oluştur"),()=>act("customer"),!view.customer,!view.customer&&!draft.name?.trim())}</div>
  </div>}
  {view?.customer&&!edit&&step===0&&<div className="kzcard">
  <div className="kzrow"><div className="kzhead">{icon("sources")}{current.sources.workspace}</div>{btn(t("Configure sources","Kaynakları düzenle"),()=>begin("sources"))}</div>
@@ -22750,7 +22791,7 @@ function PortableWizard({t,manage,go,discovery}:{t:Translator;discovery:boolean;
  <div className="kzfoot">{btn(t("Refresh","Yenile"),refresh)}{btn(next,()=>{clear();move(1)},true)}</div></div>}
  {view&&!edit&&step===1&&<>
  {discovery&&<div className="kzfoot"><strong>{view.customer?.name}</strong>{btn(t("Refresh","Yenile"),refresh)}</div>}
- {!discovery&&<>
+ {!discovery&&section!=="policies"&&section!=="history"&&<>
  <div className="kzrow"><div><div className="kzhead">{current.sources.workspace}</div><small>{t("Optional connections · Device actions are off","İsteğe bağlı bağlantılar · Cihazlara müdahale kapalı")}</small></div><div className="kzmini">{btn(t("Refresh","Yenile"),refresh)}{view.undo&&btn(t("Undo last change","Son değişikliği geri al"),()=>ask("undo"))}</div></div>
  <div className="kzgrid">{links.map(k=><div className="kzcard" key={k}>
  <div className="kzrow"><div className="kzhead">{icon(k)}{names[k]}</div><span className={"kzpill "+(!current[k]?"":k==="smtp"&&!view.mail||k==="akvorado"&&!sig.Akvorado?"warn":"on")}>{status(k)}</span></div>
@@ -22781,14 +22822,15 @@ function PortableWizard({t,manage,go,discovery}:{t:Translator;discovery:boolean;
  {!sig.Discovery?.length&&<strong>{!sig.Logs?t("Log source unavailable","Günlük kaynağına ulaşılamıyor"):t("No matching IP records","Eşleşen IP kaydı yok")}</strong>}
  {(sig.Discovery||[]).map((r:any)=><div key={r.ip} className="kzfoot"><strong>{r.ip} · {(r.services||[]).join(", ")||"—"}</strong><span className={r.known?"kzpill on":"kzpill warn"}>{r.known?t("Known","Kayıtlı"):t("Review","İnceleme bekliyor")}</span><small>{t("Failed logins","Başarısız girişler")} · {r.failed} · {new Date(r.last*1000).toLocaleString(t("en-GB","tr-TR"))}</small></div>)}</div>
  </>}
- {manage&&!discovery&&<>
+ {manage&&!discovery&&(!section||section==="policies")&&<>
  <div className="kzcard"><div className="kzhead">{t("Local repair policies","Yerel onarım politikaları")}</div>
  <small>{t("Only recreate missing Katvero files from saved settings. Never restart services or modify devices.","Yalnız eksik Katvero dosyalarını kayıtlı ayarlardan oluşturur. Servisleri yeniden başlatmaz, cihazları değiştirmez.")}</small>
  {["targets","heading"].map(k=><div className="kzfoot" key={k}><div><strong>{names[k]}</strong> · {view.missing.includes(k)?t("Missing","Eksik"):t("Present","Mevcut")}</div>
  <div className="kzmini"><span className="kzpill">{view.policies[k]?t("Automatic","Otomatik"):t("Approval required","Onay gerekli")}</span>
  {btn(view.policies[k]?t("Disable","Kapat"):t("Enable automatic repair","Otomatik onarımı aç"),()=>{eventPick(k);ask(view.policies[k]?"manual":"automatic")})}
  {view.missing.includes(k)&&btn(t("Restore","Yeniden oluştur"),()=>{eventPick(k);ask("repair")},true)}</div></div>)}</div></>}
- {view.history.length>0&&<details><summary>{t("Change history","Değişiklik geçmişi")} · {view.history.length}</summary>{view.history.map((h,j)=><div key={j} className="kzfoot"><span>{names[h.name]} · {actions[h.action]} {h.device} {h.profile} {h.result&&serviceState[h.result]}</span><small>{h.actor} · {new Date(h.at*1000).toLocaleString(t("en-GB","tr-TR"))}</small></div>)}</details>}
+ {section==="history"&&!view.history.length&&<p>No changes recorded yet.</p>}
+ {(!section||section==="history")&&view.history.length>0&&<details open={section==="history"}><summary>{t("Change history","Değişiklik geçmişi")} · {view.history.length}</summary>{view.history.map((h,j)=><div key={j} className="kzfoot"><span>{names[h.name]} · {actions[h.action]} {h.device} {h.profile} {h.result&&serviceState[h.result]}</span><small>{h.actor} · {new Date(h.at*1000).toLocaleString(t("en-GB","tr-TR"))}</small></div>)}</details>}
  {!manage&&<div className="kzfoot">{btn(back,()=>move(0))}{btn(next,inventory,true)}</div>}</>}
  {view&&!edit&&step===2&&<div className="kzcard"><div className="kzrow"><div className="kzhead">{steps[2]}</div>{btn(t("Refresh","Yenile"),inventory)}</div>
  <small>{t("Select the devices to display. No commands will be sent.","Görüntülenecek cihazları seçin. Cihazlara komut gönderilmez.")}</small>
@@ -22797,7 +22839,7 @@ function PortableWizard({t,manage,go,discovery}:{t:Translator;discovery:boolean;
  {view&&!edit&&step===3&&<div className="kzcard"><div className="kzhead">{current.sources.workspace} · {ids.length} {t("devices","cihaz")}</div><p>{rows.filter(x=>ids.includes(x.ID)).map(x=>x.Name).join(", ")}</p>
  {links.map(k=><div key={k} className="kzfoot">{names[k]}<small>{status(k)}</small></div>)}<small>{t("This saves the inventory filter. Connection settings were applied separately.","Bu adım envanter filtresini kaydeder. Bağlantı ayarları kendi ekranlarında uygulanır.")}</small>
  <div className="kzfoot">{btn(back,()=>move(2))}{btn(t("Finish setup","Kurulumu tamamla"),()=>act("finish"),true)}</div></div>}
- {step===4&&<div className="kzcard"><div className="kzhead">{t("Ready","Çalışma alanınız hazır")}</div><div className="kzrow">{btn(t("View integrations","Entegrasyonları gör"),()=>go("integrations"))}{btn(t("Go to inventory","Envantere git"),()=>go("msp"),true)}</div></div>}
+ {step===4&&<div className="kzcard"><div className="kzhead">{t("Ready","Çalışma alanınız hazır")}</div><div className="kzrow">{btn(t("Open overview","Genel bakış"),()=>go("overview"))}{btn(t("Go to inventory","Envantere git"),()=>go("msp"),true)}</div></div>}
  {confirm&&<div className="kzinfo warn"><p>{confirmText[confirm]} {confirm==="remove"&&edit==="ad"&&t("Grafana will restart.","Grafana yeniden başlayacak.")}</p><div className="kzmini">{btn(cancel,()=>ask(""))}{btn(t("Confirm","Onayla"),()=>act(confirm),true)}</div></div>}
  {(busy||msg)&&<div className={"kzinfo "+(err?"warn":"on")} role="status">{busy?t("Checking…","Kontrol ediliyor…"):msg}</div>}
  </section>

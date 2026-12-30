@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Katvero · Giriş</title>
+<title>Katvero · Sign in</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;display:grid;place-items:center;min-height:100vh;background:radial-gradient(ellipse at 30% 25%,#153440,transparent 62%),#081320;color:#f0f6ff;font:16px/1.55 system-ui}
@@ -19,15 +19,15 @@ p{color:#ffd09c}
 </style>
 <main>
 <header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#63e8c4"/><path d="M11 9v22m18-22L17 20l12 11" stroke="#092032" stroke-width="4.5" fill="none"/></svg>Katvero</header>
-<h1>Oturum açın</h1>
+<h1>Welcome back</h1>
 <form method="post" action="/login">
-<label>Kullanıcı adı<input name="user" required autocomplete="username" autofocus></label>
-<label>Parola<input name="password" type="password" required autocomplete="current-password"></label>
+<label>Username<input name="user" required autocomplete="username" autofocus></label>
+<label>Password<input name="password" type="password" required autocomplete="current-password"></label>
 <p role="alert"></p>
-<button>Katvero’ya giriş yap</button>
+<button>Sign in to Katvero</button>
 </form>
-<p><a style="color:#79d9ff" href="/source.zip" download>Katvero · AGPL-3.0 · Kaynak kodunu indir / Download source</a></p>
-<small>İzleme ve operasyon merkezi</small>
+<p><a style="color:#79d9ff" href="/source.zip" download>Katvero · AGPL-3.0 · Download source</a></p>
+<small>Infrastructure monitoring and incident analysis</small>
 </main>
 <script>
 const form=document.querySelector('form'),button=form.querySelector('button'),statusText=form.querySelector('p');
@@ -40,7 +40,7 @@ form.onsubmit=async event=>{
    if(!response.ok)throw Error();
    location.replace('/a/katvero-signalbrief-app?kiosk');
  }catch{
-   statusText.textContent='Oturum açılamadı. Hesabınızı ve bağlantınızı kontrol edin.';
+   statusText.textContent='Unable to sign in. Check your account and connection.';
    button.disabled=false;
  }finally{form.elements.password.value=''}
 };

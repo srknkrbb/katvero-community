@@ -8,13 +8,13 @@ MARKER=Path('/marker/created')
 HOST='127.0.0.1:18976'
 TARGET='/a/katvero-signalbrief-app?kiosk'
 NONCE=secrets.token_hex(32)
-HEAD='''<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Katvero · İlk kurulum</title>
+HEAD='''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Katvero · Get started</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#091422;color:#eff7ff;display:grid;min-height:100vh;place-items:center;font:16px/1.5 system-ui}main{max-width:490px;padding:36px;background:#112338;border:1px solid #30465e;border-radius:18px;margin:16px}b,a{color:#68ebcb}h1{font-size:27px;margin-bottom:4px}p,small{color:#bed0e2}input,button{width:100%;padding:13px;font:inherit;border-radius:8px;margin:6px 0 18px}input{background:#091422;color:white;border:1px solid #4b6785}button{cursor:pointer;background:#68ebcb;color:#092126;font-weight:700;border:0}</style><main><b>KATVERO　/　01</b>'''
-FORM=f'''<h1>Yönetici hesabını oluşturun</h1><p>Katvero yöneticiniz <strong>admin</strong> için en az 14 karakterlik bir parola belirleyin.</p>
+FORM=f'''<h1>Create your administrator account</h1><p>Choose a password of at least 14 characters for <strong>admin</strong>.</p>
 <form method="post" action="/"><input type="hidden" name="nonce" value="{NONCE}">
-<label>Yeni parola<input type="password" name="password" required minlength="14" maxlength="256" autocomplete="new-password"></label>
-<label>Parola tekrarı<input type="password" name="again" required minlength="14" maxlength="256" autocomplete="new-password"></label>
-<button>Kaydet ve Katvero’ya geç</button></form><small>Sonraki adımda müşterinizi oluşturun. Otomatik müdahale ve e-posta gönderimi kapalıdır.</small>'''
+<label>New password<input type="password" name="password" required minlength="14" maxlength="256" autocomplete="new-password"></label>
+<label>Confirm password<input type="password" name="again" required minlength="14" maxlength="256" autocomplete="new-password"></label>
+<button>Continue to Katvero</button></form><small>Next, create your workspace. Automated actions and email delivery are off.</small>'''
 
 def accept(fields):
     password=fields.get('password',[''])[0]
@@ -43,7 +43,7 @@ class Setup(BaseHTTPRequestHandler):
         try:
             with urllib.request.urlopen('http://grafana:3000/api/health',timeout=2) as r:
                 if r.status!=200:raise OSError
-        except OSError:return self.page('<h1>Katvero başlatılıyor</h1><p>Hizmet hazır olunca giriş ekranı açılacak.</p>',True)
+        except OSError:return self.page('<h1>Starting Katvero</h1><p>You will see the sign-in page as soon as the service is ready.</p>',True)
         if not MARKER.exists():
             MARKER.touch()
             DEST.write_text(secrets.token_hex(32))
@@ -59,7 +59,7 @@ class Setup(BaseHTTPRequestHandler):
             if not 0<n<=8192:return self.send_error(400)
             fields=urllib.parse.parse_qs(self.rfile.read(n).decode(),max_num_fields=3,strict_parsing=True)
         except ValueError:return self.send_error(400)
-        if not accept(fields):return self.page('<p>Parolaları ve uzunluğu kontrol edin.</p>'+FORM)
+        if not accept(fields):return self.page('<p>Check that both passwords match and contain at least 14 characters.</p>'+FORM)
         self.send_response(303)
         self.send_header('Location','/')
         self.end_headers()

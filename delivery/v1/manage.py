@@ -8,7 +8,7 @@ sys.path.insert(0,str(HERE))
 import connectors
 PLUGIN='katvero-signalbrief-app'
 BASE='plugins/'+PLUGIN+'/'
-VER='1.0.2'
+VER='1.1.0-preview.3'
 IMAGES=json.loads((HERE/'images.json').read_text())
 os.umask(0o077)
 
@@ -147,7 +147,7 @@ def generate(d,c):
         state=dict(cfg=dict(opts,sources=sources),keys=keys,linked=list(opts.get('vault',{}).get('fields',{})),
                    completed=False,external=False,org=c['org'])
         write(d/'control/state.json',dict(current=state,previous=None,revision=1,history=[]))
-    env=dict(GF_SECURITY_ADMIN_PASSWORD__FILE='/run/admin',GF_SERVER_ROOT_URL=boundary,GF_PLUGINS_PREINSTALL_DISABLED='true',GF_ANALYTICS_REPORTING_ENABLED='false',GF_ANALYTICS_CHECK_FOR_UPDATES='false',GF_SMTP_ENABLED='false',GF_PATHS_PLUGINS='/opt/katvero',GF_PATHS_PROVISIONING='/opt/provision',GF_USERS_DEFAULT_LANGUAGE='tr-TR')
+    env=dict(GF_SECURITY_ADMIN_PASSWORD__FILE='/run/admin',GF_SERVER_ROOT_URL=boundary,GF_PLUGINS_PREINSTALL_DISABLED='true',GF_ANALYTICS_REPORTING_ENABLED='false',GF_ANALYTICS_CHECK_FOR_UPDATES='false',GF_SMTP_ENABLED='false',GF_PATHS_PLUGINS='/opt/katvero',GF_PATHS_PROVISIONING='/opt/provision',GF_USERS_DEFAULT_LANGUAGE='en-US')
     env.update(ldap_env)
     if not c['root']:env.update(GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=PLUGIN,GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED='true')
     if c['root']:env['GF_SECURITY_COOKIE_SECURE']='true'
@@ -223,7 +223,7 @@ def init(d,args):
             require(c.get(k) and token.isprintable(),'Token için HTTPS kaynağı gerekli')
             write(d/'keys'/k,token)
     password=os.getenv('KATVERO_PASSWORD') or (secrets.token_urlsafe(30) if args.defaults or not sys.stdin.isatty() else getpass.getpass('Grafana admin parolası (en az 14 karakter) '))
-    require(len(password)>=14 and password.isprintable() and password==password.strip(),'Parola politikası karşılanmadı')
+    require(len(password)>=14 and password.isprintable() and password==password.strip(),'Password requirements not met')
     write(d/'secret/admin',password)
     try:
         stage(d,args)

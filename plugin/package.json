@@ -1,8 +1,8 @@
 {
   "name": "katvero-signalbrief-app",
-  "version": "1.0.2",
+  "version": "1.1.0-preview.3",
   "scripts": {
-    "build": "webpack -c ./webpack.config.ts --env production",
+    "build": "node check-react.cjs && webpack -c ./webpack.config.ts --env production",
     "dev": "webpack -w -c ./webpack.config.ts --env development",
     "typecheck": "tsc --noEmit",
     "sign": "sign-plugin"
@@ -72,8 +72,8 @@
     "@react-three/fiber": "9.4.0",
     "@react-three/postprocessing": "3.0.4",
     "postprocessing": "6.38.3",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
     "react-router-dom": "^6.22.0",
     "rxjs": "7.8.2",
     "three": "0.180.0"

@@ -384,7 +384,7 @@ services:
       GF_SMTP_ENABLED: 'false'
       GF_PATHS_PLUGINS: /opt/katvero
       GF_PATHS_PROVISIONING: /opt/provision
-      GF_USERS_DEFAULT_LANGUAGE: tr-TR
+      GF_USERS_DEFAULT_LANGUAGE: en-US
       GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: katvero-signalbrief-app,prometheus
       GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: 'true'
     entrypoint:
