@@ -1,0 +1,52 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "app",
+  "id": "katvero-signalbrief-app",
+  "name": "Katvero",
+  "backend": true,
+  "executable": "gpx_signalbrief",
+  "autoEnabled": false,
+  "info": {
+    "author": {
+      "name": "Katvero"
+    },
+    "description": "Review monitoring evidence, dependencies and simulation decisions. Export read-only Grafana results.",
+    "keywords": [
+      "incidents",
+      "alerting",
+      "diagnostics"
+    ],
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [
+      {
+        "name": "Project",
+        "url": "https://github.com/srknkrbb/katvero-community"
+      }
+    ],
+    "screenshots": [
+      {
+        "name": "Agent Office with synthetic data",
+        "path": "img/office.jpg"
+      }
+    ],
+    "version": "1.0.2",
+    "updated": "2026-12-30"
+  },
+  "includes": [
+    {
+      "type": "page",
+      "name": "Katvero",
+      "path": "/a/katvero-signalbrief-app",
+      "role": "Viewer",
+      "addToNav": true,
+      "defaultNav": true
+    }
+  ],
+  "dependencies": {
+    "grafanaDependency": ">=13.2.4",
+    "plugins": []
+  }
+}
