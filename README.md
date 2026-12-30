@@ -1,4 +1,4 @@
-# Katvero · Community 1.2.0
+# Katvero · Community 1.5.1
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -46,7 +46,7 @@ From a trusted ephemeral administration container on the private bridge run `pyt
 
 The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Use the certificate-bound Collector below for overlapping private addresses. Never bind an unqualified shared endpoint as a local target. Sessions recheck plan access on focus and every 15 seconds.
 
-### Katvero Collector · 1.2.0
+### Katvero Collector · 1.5.1
 
 **Managed enrollment**
 
@@ -95,7 +95,7 @@ The pinned Grafana 13.4.1 image supplies React 19.2.8. Build with the matching R
 
 The login page offers the reviewed Katvero source archive at /source.zip. Only files pinned in source-index.json are included. A mismatch stops preparation. Never add local configuration or secrets to the index. For the derived OpenBao build see build-bao.sh. This source preview contains no third-party service binaries.
 
-## Customer operations in 1.2.0
+## Customer operations in 1.5.1
 
 As a workspace administrator, open **Assets → Customers**, create or open a customer, and use the sidebar picker to switch. The selection is local to this browser tab. Grafana organization access is provisioned separately. A workspace administrator retains administrative access to all customers. Switching clears the current conversation and focus. Return to the workspace for global settings.
 
@@ -104,6 +104,19 @@ As a workspace administrator, open **Assets → Customers**, create or open a cu
 3. Under **Discovery**, run a check or schedule it every 15, 60 or 360 minutes. The API checks for due work once per minute. Discovery matches registered endpoints against the plan and checks the last 90 seconds of VictoriaMetrics up samples. No sample is distinct from down. This is passive inventory reconciliation. Unknown hosts are not probed. Link confirmed targets to inventory explicitly.
 4. Use **Ask Katvero** or **Inventory** within the selected scope. Customer Alerts depends on matching ALERTS series. Grafana-managed rules may not publish these series. Use the workspace Alerts page for the authoritative Grafana rule list.
 
-### Automation boundaries
+### Operations in 1.5.1
 
-Edit thresholds and evaluation timing in Grafana Alerting. Katvero has no anomaly rule editor or automatic remediation in this flow. The isolated Ansible worker publishes local scrape configuration. To extend it, review and pin the required collection and dependencies, verify artifacts, build them into a new worker image, and test the allowlisted playbook and rollback in isolation before deployment. No runtime module upload is exposed.
+Select a customer and a linked target as an operator administrator. Grafana objects live in the operator organization. Do not grant customers access to it. Changing a customer name or moving a target changes the scope. Review and pause old rules before reassignment. Grafana objects are not automatically deleted.
+
+- **Monitoring profiles** suggests metrics, log sources and alerts for web, database, server, network, storage and generic services. Saving creates a Grafana dashboard for available target queries. Re-saving regenerates the managed panels. Collector CPU and memory describe the collector host. Device-specific signals still require their exporters.
+- **Alert rules** saves a paused native Grafana rule per target, signal and mode. Preview the signal, edit the rule, choose an existing contact point or default routing and enable only after review. Alerting needs a working contact point. Anomaly mode uses absolute z-score with a one-hour reference window and two-minute gap. It requires 30 minute samples. For binary availability use a threshold below 1. NoData and Error are separate states.
+- **Ansible** runs a pinned local playbook in check mode. The same admin can approve local staging within 15 minutes for the exact revision, profile and playbook digest. SQLite holds the last actions. The staged file is local to the config volume. No device or exporter changes occur. No automatic remediation.
+- **Collections** require a reviewed offline archive in delivery/v1/discovery/collections. Map each exact namespace-name-version.tar.gz to its verified SHA256 in lock.json, including dependencies. Rebuild the ansible image. The offline build rejects unexpected archives or checksum mismatches. Review licensing and test in isolation before promoting. Installing a collection does not authorize its execution.
+
+### AI delivery and emergency cloud review
+
+New rules default to the Katvero AI webhook. Provisioning uses a separate derived credential. The durable inbox deduplicates firing events by scope, fingerprint and start time. A local llama.cpp instance analyzes evidence before the configured central operator SMTP mailbox receives the recommendation. Without AI the message says fallback. Without SMTP the case stays pending. Uncertain SMTP submissions need manual review. Existing Grafana rules are not migrated. Choose the Grafana default only to bypass AI.
+
+Set KATVERO_REVIEW_ORIGIN to an approved HTTPS origin for email links. Links open an authenticated review, never run a task on GET. Run Ansible check verifies fresh availability and recent error evidence on localhost. No AI text becomes executable code. No remote repairs are exposed.
+
+Cloud is off by default. For a dedicated Grafana customer organization, a vault agent may render a read-only org-N.json for uid 472 in KATVERO_PROVIDER_DIR. Fields are Customer (exact name), Endpoint (HTTPS chat completions URL), Model and Key. Use compose.cloud.yaml only with restricted provider egress. Never commit these files. Emergency review in chat and the operator inbox asks for separate consent for each external request. The preview shows the destination, model, question or prior recommendation and aggregate counts. No raw logs, credentials or history are attached. The one-use grant expires after 120 seconds. Customer viewers can only use their own configured organization. Background notifications never switch to cloud.

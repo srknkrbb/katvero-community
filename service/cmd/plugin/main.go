@@ -165,8 +165,10 @@ func (p *Plugin) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	if inventoryDir != "" {
         route := strings.TrimPrefix(r.URL.Path, "/")
-        if route=="api/office/discovery" || route=="api/office/collectors" || route=="api/office/evidence" {
+        if route=="api/office/remote" || route=="api/office/operations" || route=="api/office/discovery" || route=="api/office/collectors" || route=="api/office/evidence" {
             if org!=1 || pc.User.Role!="Admin" || !p.canMSP(pc.User.Login,"Viewer") {w.WriteHeader(403);return}
+            if route=="api/office/remote"{remoteAnalysis(w,r,pc.User.Login,1);return}
+            if route=="api/office/operations"{serveOperations(w,r,productionDir,pc.User.Login);return}
             if route=="api/office/discovery"{serveDiscovery(w,r,productionDir);return}
             if route=="api/office/evidence"{operatorEvidence(w,r,productionDir);return}
             serveCollectors(w,r,productionDir,"/registry","/health");return

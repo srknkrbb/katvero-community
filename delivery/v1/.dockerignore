@@ -34,3 +34,8 @@ discovery/*
 !bundle/source.zip
 
 !bundle/api-*
+
+!discovery/profile.yml
+!discovery/collections/
+!discovery/collections/**
+!discovery/diagnose.yml

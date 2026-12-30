@@ -1,0 +1,10 @@
+- name: Verify current scoped monitoring evidence
+  hosts: localhost
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: Check for a recent successful sample and no recent connection errors
+      ansible.builtin.assert:
+        that:
+          - availability == 'up'
+          - errors == 'clear'

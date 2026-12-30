@@ -1,7 +1,11 @@
 import type { Snapshot, Context, Result } from "./evidence";
 export const officeAPI =
   "/api/plugins/katvero-signalbrief-app/resources/api/office/";
-export type Insight = { Hypothesis: string; Recommendation: string };
+export type Insight = {
+  Provider?: string;
+  Hypothesis: string;
+  Recommendation: string;
+};
 export function observations(question: string, s: Snapshot, ctx: Context) {
   const select = (v: Result) =>
     v?.filter(

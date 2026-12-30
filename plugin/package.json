@@ -1,6 +1,6 @@
 {
   "name": "katvero-signalbrief-app",
-  "version": "1.2.0",
+  "version": "1.5.1",
   "scripts": {
     "build": "node check-react.cjs && webpack -c ./webpack.config.ts --env production",
     "dev": "webpack -w -c ./webpack.config.ts --env development",

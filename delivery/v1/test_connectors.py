@@ -51,6 +51,19 @@ class Integrations(unittest.TestCase):
             msg=smtp.send_message.call_args.args[0]
             self.assertIn('2 alarm',msg['Subject'])
             self.assertTrue(msg.get_content().startswith('Katvero AI'))
+    def test_suggestion_delivery(self):
+        db=self.db
+        db.execute("CREATE TABLE inbox(id,body,tip,source,state,due,stamp)")
+        db.execute("INSERT INTO inbox VALUES(?,?,?,?,'pending',0,0)",("a"*64,json.dumps(dict(Target="example.test",Severity="warning",Mode="threshold")),"Check availability","Local AI"))
+        db.commit()
+        with patch.object(c.smtplib,"SMTP") as factory:
+            smtp=factory.return_value.__enter__.return_value
+            self.assertEqual(c.send_advice(db,self.cfg["smtp"],"",1),"accepted")
+            self.assertIsNone(c.send_advice(db,self.cfg["smtp"],"",2))
+            smtp.send_message.assert_called_once()
+            msg=smtp.send_message.call_args.args[0]
+            self.assertIn("Check availability",msg.get_body(("plain",)).get_content())
+            self.assertIn("Review Ansible check",msg.get_body(("html",)).get_content())
     def test_failure(self):
         with patch.object(c.smtplib,'SMTP') as factory:
             smtp=factory.return_value.__enter__.return_value

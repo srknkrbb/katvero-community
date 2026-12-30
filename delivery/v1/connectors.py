@@ -208,7 +208,44 @@ def deliver(db,c,password,now,review=None):
         with db:db.execute('UPDATE notice SET state=?,due=? WHERE batch=?',(state,now+90,batch))
     return state
 
+def send_advice(db,c,password,now):
+    import html
+    db.execute('BEGIN IMMEDIATE')
+    row=db.execute("SELECT id,body,tip,source FROM inbox WHERE state='pending' AND due<=? ORDER BY stamp LIMIT 1",(now,)).fetchone()
+    if not row:
+        db.commit()
+        return
+    uid,body,tip,source=row
+    data=json.loads(body)
+    db.execute("UPDATE inbox SET state='sending' WHERE id=?",(uid,))
+    db.commit()
+    state='pending'
+    try:
+        msg=EmailMessage()
+        msg['From'],msg['To']=c['sender'],c['recipient']
+        msg['Subject']='Katvero · '+data['Severity']+' · '+data['Mode']+' · '+uid[:10]
+        msg['Message-ID']=f'<{uid}@{c["sender"].split("@")[1]}>'
+        base=os.getenv('KATVERO_REVIEW_ORIGIN','http://127.0.0.1:18976')
+        if base!='http://127.0.0.1:18976' and not re.fullmatch('https://[a-zA-Z0-9.-]+(:[0-9]+)?',base):raise ValueError()
+        link=base+'/a/katvero-signalbrief-app?kiosk&advice='+uid+'#ansible'
+        intro=source+' · Recommendation\n'+tip+'\n\nTarget · '+data['Target']+'\nNo automatic changes. Sign in to review the Ansible check.'
+        msg.set_content(intro+'\n'+link)
+        msg.add_alternative('<h2>'+html.escape(source)+'</h2><p>'+html.escape(intro).replace('\n','<br>')+'</p><a style="display:inline-block;padding:12px;background:#124148;color:white" href="'+html.escape(link)+'">Review Ansible check</a>',subtype='html')
+        with smtplib.SMTP(c['host'],c.get('port',587),timeout=8) as smtp:
+            smtp.starttls(context=trust())
+            if c.get('user'):smtp.login(c['user'],password)
+            state='unknown'
+            smtp.send_message(msg)
+            state='accepted'
+    except (smtplib.SMTPResponseException,smtplib.SMTPRecipientsRefused):
+        if state!='accepted':state='pending'
+    except Exception:pass
+    finally:
+        with db:db.execute("UPDATE inbox SET state=?,due=? WHERE id=?",(state,now+90,uid))
+    return state
+
 def worker():
+    ai=None
     db=sqlite3.connect('/state/notices.db',timeout=10)
     schema(db)
     with db:db.execute("UPDATE notice SET state='unknown' WHERE state='sending'")
@@ -218,6 +255,12 @@ def worker():
             try:
                 active=json.loads(Path('/mail/active.json').read_bytes())
                 EXTRA_CA=active.get('ca')
+                if active['config'] and Path('/ai/inbox.db').is_file():
+                    if ai is None:
+                        ai=sqlite3.connect('/ai/inbox.db',timeout=5)
+                        with ai:ai.execute("UPDATE inbox SET state='unknown' WHERE state='sending'")
+                    try:send_advice(ai,active['config'],active['secret'],int(time.time()))
+                    except Exception:ai.rollback()
                 if active['config']:deliver(db,active['config'],active['secret'],int(time.time()),active.get('review'))
             except (OSError,ValueError,sqlite3.OperationalError):db.rollback()
         time.sleep(3)

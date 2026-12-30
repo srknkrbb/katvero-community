@@ -153,8 +153,8 @@ export function CustomerPage({
           <h3>Alarm coverage</h3>
           <p>
             Only firing ALERTS series for linked instances are shown.
-            Grafana-managed rules may be absent. No anomaly engine is configured
-            here.
+            Grafana-managed rules may be absent. Operators can manage thresholds
+            and anomaly detection under Alert rules.
           </p>
         </div>
       )}

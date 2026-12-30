@@ -18,7 +18,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend/resource/httpadapter"
 )
 
-var resource = regexp.MustCompile(`^/?(api/office/(state|setup|connections|production|analyze|evidence|planning|collectors|discovery|panels)|organization|reviews|msp(/servers/[a-zA-Z0-9_-]+/physical)?)$`)
+var resource = regexp.MustCompile(`^/?(api/office/(state|setup|connections|production|analyze|evidence|planning|collectors|discovery|operations|remote|panels)|organization|reviews|msp(/servers/[a-zA-Z0-9_-]+/physical)?)$`)
 
 const pluginID = "katvero-signalbrief-app"
 
@@ -69,7 +69,7 @@ func (b *bridge) forward(w http.ResponseWriter, r *http.Request) {
 	}
 	route := strings.TrimPrefix(r.URL.Path, "/")
 	if pc.OrgID > 1 {
-		if pc.User.Role != "Viewer" || !(r.Method == "GET" && (route == "reviews" || route == "api/office/planning") || r.Method == "POST" && (route == "api/office/evidence" || route == "api/office/analyze")) {
+		if pc.User.Role != "Viewer" || !(r.Method == "GET" && (route == "reviews" || route == "api/office/planning") || r.Method == "POST" && (route == "api/office/remote" || route == "api/office/evidence" || route == "api/office/analyze")) {
 			w.WriteHeader(403)
 			return
 		}

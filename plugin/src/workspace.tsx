@@ -1,3 +1,5 @@
+import { secondOpinion } from "./cloud";
+import { Management } from "./management";
 import { Networks, consoleStyle, request } from "./networks";
 import { Customers, CustomerPage } from "./customer-pages";
 import { Collectors } from "./collectors";
@@ -39,6 +41,9 @@ const nav = [
   ["Observability", "monitor-metrics", "Metrics", "graph-bar"],
   ["Observability", "monitor-logs", "Logs", "list-ul"],
   ["Observability", "monitor-alerts", "Alerts", "exclamation-triangle"],
+  ["Observability", "rules", "Alert rules", "bell"],
+  ["Observability", "profiles", "Monitoring profiles", "apps"],
+  ["Automation", "ansible", "Ansible", "cog"],
   ["Automation", "policies", "Repair policies", "shield"],
   ["Automation", "history", "Change history", "history"],
   ["Administration", "credentials", "Credentials", "key-skeleton-alt"],
@@ -48,6 +53,9 @@ const nav = [
 ] as const;
 export const screenKeys = new Set<string>(nav.map((x) => x[1]));
 const restricted = [
+  "rules",
+  "profiles",
+  "ansible",
   "customers",
   "networks",
   "collectors",
@@ -125,8 +133,7 @@ function Answer({ turn }: { turn: Turn }) {
           }}
         >
           <small>
-            LOCAL AI ·{" "}
-            {facts.Targets && facts.LogLines ? "Qwen3-4B" : "Partial evidence"}
+            {turn.ai.Provider ? "CLOUD · " + turn.ai.Provider : "LOCAL AI"}
           </small>
           <h4>Root cause assessment</h4>
           <p>{turn.ai.Hypothesis}</p>
@@ -244,6 +251,21 @@ export function Workspace(props: Props) {
     async function refresh() {
       try {
         const p = await request<Plan>("planning");
+        const url = new URL(window.location.href),
+          advice = url.searchParams.get("advice");
+        if (advice && /^[0-9a-f]{64}$/.test(advice)) {
+          const q = await request<{ Customer: string; Target: string }>(
+            "operations",
+            { Action: "resolve", Revision: p.Revision, Target: advice },
+          ).catch(() => null);
+          if (alive && q) {
+            sessionStorage.setItem(choice, q.Customer);
+            sessionStorage.setItem("katvero.review", JSON.stringify(q));
+            pick(q.Customer);
+            url.searchParams.delete("advice");
+            window.history.replaceState(null, "", url);
+          }
+        }
         if (alive) {
           update(p);
           fail(false);
@@ -347,6 +369,12 @@ function Scoped({
   const [focus, setFocus] = React.useState<Focus | undefined>(() => root);
   const [blocked, block] = React.useState("");
   const epoch = React.useRef(0);
+  React.useEffect(
+    () => () => {
+      epoch.current++;
+    },
+    [],
+  );
   const choose = React.useCallback(
     (next?: Focus) => {
       epoch.current++;
@@ -522,12 +550,25 @@ function Scoped({
       }
       const ai =
         (admin || tenant) && ctx.intent !== "help"
-          ? await analyze(text, result, ctx)
+          ? cloud && customerPlan
+            ? await secondOpinion(
+                customerPlan,
+                "chat",
+                observations(text, result, ctx),
+                () => epoch.current === turnEpoch,
+              ).catch((e) => {
+                if (epoch.current === turnEpoch) block((e as Error).message);
+                return undefined;
+              })
+            : await analyze(text, result, ctx)
           : undefined;
       if (epoch.current !== turnEpoch) return;
+      if (cloud && !ai && ctx.intent !== "help") {
+        edit(text);
+        return;
+      }
       if (focus && !(await valid(focus))) {
-        if (epoch.current === turnEpoch)
-          block("Scope changed or unavailable. Reselect in Infrastructure.");
+        block("Scope changed. Reselect in Infrastructure.");
         return;
       }
       if (epoch.current !== turnEpoch) return;
@@ -579,35 +620,53 @@ function Scoped({
       "exclamation-triangle",
     ],
   ] as const;
+  const [cloud, useCloud] = React.useState(false);
   const composer = (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void ask(draft, overview ? "" : scope);
-      }}
-      className="askbar"
-    >
-      <Icon name="comment-alt" size="lg" />
-      <input
-        ref={input}
-        aria-label="Ask Katvero"
-        maxLength={300}
-        placeholder="Ask about target health, log errors or active alerts…"
-        value={draft}
-        onChange={(e) => edit(e.target.value)}
-      />
-      <button
-        type="submit"
-        aria-label="Send question"
-        disabled={
-          busy ||
-          !draft.trim() ||
-          (!!focus && (!focus.targets.length || !!blocked))
-        }
+    <>
+      {" "}
+      {customerPlan && (
+        <label style={{ display: "block", margin: "8px 0" }}>
+          Analysis ·{" "}
+          <select
+            aria-label="Analysis provider"
+            disabled={busy}
+            value={cloud ? "cloud" : "local"}
+            onChange={(e) => useCloud(e.target.value === "cloud")}
+          >
+            <option value="local">Local AI</option>
+            <option value="cloud">Cloud · confirm every request</option>
+          </select>
+        </label>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void ask(draft, overview ? "" : scope);
+        }}
+        className="askbar"
       >
-        <Icon name="arrow-right" size="lg" />
-      </button>
-    </form>
+        <Icon name="comment-alt" size="lg" />
+        <input
+          ref={input}
+          aria-label="Ask Katvero"
+          maxLength={300}
+          placeholder="Ask about target health, log errors or active alerts…"
+          value={draft}
+          onChange={(e) => edit(e.target.value)}
+        />
+        <button
+          type="submit"
+          aria-label="Send question"
+          disabled={
+            busy ||
+            !draft.trim() ||
+            (!!focus && (!focus.targets.length || !!blocked))
+          }
+        >
+          <Icon name="arrow-right" size="lg" />
+        </button>
+      </form>
+    </>
   );
   const suggestions = (
     <div className="promptrow">
@@ -759,6 +818,18 @@ function Scoped({
           )}
         {!selected ? (
           <p>This page is unavailable for your role.</p>
+        ) : ["profiles", "rules", "ansible"].includes(tab) ? (
+          managed ? (
+            <Management plan={managed} tab={tab} go={navigate} />
+          ) : (
+            <div className="kwbody ns">
+              <div className="kwcard">
+                <h3>Select a customer</h3>Choose a customer in the sidebar to
+                manage monitoring and automation.
+                <button onClick={() => go("customers")}>Open customers</button>
+              </div>
+            </div>
+          )
         ) : tab === "customers" && full && change ? (
           <Customers
             plan={full}
@@ -1014,8 +1085,8 @@ function Scoped({
                   </select>
                   {composer}
                   <small>
-                    Local session · Last 12 exchanges · No cloud inference ·
-                    Never enter credentials
+                    Local session · Last 12 exchanges · Cloud requires
+                    confirmation · Never enter credentials
                   </small>
                 </div>
               </div>

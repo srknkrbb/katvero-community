@@ -1,0 +1,14 @@
+# Optional provider credentials rendered by a vault agent. No port is published.
+# Enable only behind customer-approved egress controls.
+services:
+  katvero-api:
+    volumes:
+      - type: bind
+        source: ${KATVERO_PROVIDER_DIR:?Set a protected directory with org-specific provider files}
+        target: /run/katvero-cloud
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [provider]
+networks:
+  provider: {}

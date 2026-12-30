@@ -105,6 +105,10 @@ func tenantRoute(w http.ResponseWriter, r *http.Request, org int64, route, dir s
 		json.NewEncoder(w).Encode(result)
 		return
 	}
+	if r.Method == "POST" && route == "/api/office/remote" {
+		remoteAnalysis(w, r, r.Header.Get("X-Katvero-Login"), org)
+		return
+	}
 	// This endpoint has no data access, tools or conversation memory.
 	if r.Method == "POST" && route == "/api/office/analyze" {
 		serveAnalysis(w, r)

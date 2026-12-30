@@ -25,6 +25,10 @@ func orgKey(master string, org int64) string {
 }
 func apiHandler(p *Plugin, key string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/advice" {
+			handleAdvice(w, r, key)
+			return
+		}
 		login, role := r.Header.Get("X-Katvero-Login"), r.Header.Get("X-Katvero-Role")
 		org, err := strconv.ParseInt(r.Header.Get("X-Katvero-Org"), 10, 64)
 		if err != nil || org < 1 || len(key) != 64 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+orgKey(key, org))) != 1 || login == "" || len(login) > 256 ||
@@ -83,6 +87,7 @@ func main() {
 		panic("Invalid issuer configuration")
 	}
 	go scheduledDiscovery(productionDir)
+	go processInbox()
 	server := http.Server{Addr: ":8091", Handler: apiHandler(p, strings.TrimSpace(string(k))), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 35 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
 	if err := server.ListenAndServe(); err != http.ErrServerClosed {
 		println("API unavailable")

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.1
+Local-first Grafana webhook, durable operator notifications, authenticated diagnostic review and optional per-request cloud consent. Short dashboard tags for Grafana compatibility.
+
+## 1.5.0
+Target profiles, service-specific recommendations and generated Grafana dashboards.
+
+## 1.4.0
+Versioned local Ansible checks, reviewed staging, scoped history and offline collection installation.
+
+## 1.3.0
+Paused Grafana rules, thresholds, deviation queries, severity and contact point routing.
+
 ## 1.2.0
 
 Customer switching, scoped evidence, private subnet plans and passive discovery of registered collector targets.
