@@ -39,3 +39,52 @@ func TestTrustedIdentity(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyFixedAPIEndpoint(t *testing.T) {
+	// A nil underlying transport would panic if any invalid request reached the network.
+	for _, tc := range []struct{ method, target, host string }{
+		{"GET", "http://other.invalid:8091/v1/resource", ""},
+		{"GET", "http://katvero-api:80/v1/resource", ""},
+		{"GET", endpoint + "/other", ""},
+		{"GET", endpoint + "?other=1", ""},
+		{"GET", endpoint, "other.invalid"},
+		{"DELETE", endpoint, ""},
+	} {
+		r, err := http.NewRequestWithContext(t.Context(), tc.method, tc.target, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.host != "" {
+			r.Host = tc.host
+		}
+		if _, err := (apiTransport{}).RoundTrip(r); err == nil {
+			t.Fatal("unexpected destination accepted")
+		}
+	}
+}
+
+func TestAdminRequestRejectsRedirect(t *testing.T) {
+	instance, err := create(t.Context(), backend.AppInstanceSettings{DecryptedSecureJSONData: map[string]string{"serviceKey": strings.Repeat("x", 64)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := instance.(*bridge)
+	defer b.Dispose()
+	calls := 0
+	b.client.Transport = transport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		data, err := io.ReadAll(r.Body)
+		if err != nil || string(data) != "{}" || r.URL.String() != endpoint || r.Host != r.URL.Host || r.Method != "POST" || r.Header.Get("X-Katvero-Path") != "/organization" {
+			t.Fatal("unexpected request")
+		}
+		return &http.Response{StatusCode: 302, Header: http.Header{"Location": {"http://other.invalid/"}}, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})
+	r := httptest.NewRequest("POST", "/organization", strings.NewReader("{}"))
+	r.Host = "other.invalid"
+	ctx := backend.WithPluginContext(r.Context(), backend.PluginContext{OrgID: 1, User: &backend.User{Login: "reviewer", Role: "Admin"}})
+	w := httptest.NewRecorder()
+	b.forward(w, r.WithContext(ctx))
+	if calls != 1 || w.Code != 502 {
+		t.Fatalf("requests=%d status=%d", calls, w.Code)
+	}
+}

@@ -1,4 +1,4 @@
-# Katvero · Community 1.0.1 preview
+# Katvero · Community 1.0.2 preview
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md) · [Türkçe kurulum](#türkçe-kurulum)
 

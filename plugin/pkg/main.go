@@ -21,6 +21,19 @@ var resource = regexp.MustCompile(`^/?(api/office/(state|setup|connections|produ
 
 const pluginID = "katvero-signalbrief-app"
 
+const endpoint = "http://katvero-api:8091/v1/resource"
+
+// Check the final wire destination independently of request construction.
+type apiTransport struct{ *http.Transport }
+
+func (t apiTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.URL == nil || r.URL.String() != endpoint || r.Host != r.URL.Host ||
+		r.RequestURI != "" || (r.Method != http.MethodGet && r.Method != http.MethodPost) {
+		return nil, errors.New("invalid Katvero API destination")
+	}
+	return t.Transport.RoundTrip(r)
+}
+
 type bridge struct {
 	backend.CallResourceHandler
 	client *http.Client
@@ -35,7 +48,7 @@ func create(_ context.Context, s backend.AppInstanceSettings) (instancemgmt.Inst
 		return nil, errors.New("Katvero service not provisioned")
 	}
 	b := &bridge{key: key, client: &http.Client{
-		Transport: &http.Transport{MaxIdleConnsPerHost: 5, IdleConnTimeout: 30 * time.Second},
+		Transport: apiTransport{&http.Transport{MaxIdleConnsPerHost: 5, IdleConnTimeout: 30 * time.Second}},
 		Timeout:   32 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}
 	b.CallResourceHandler = httpadapter.New(http.HandlerFunc(b.forward))
@@ -61,15 +74,18 @@ func (b *bridge) forward(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(400)
 		return
 	}
-	const endpoint = "http://katvero-api:8091/v1/resource"
-	var body io.Reader
-	if r.Method == "POST" {
-		body = http.MaxBytesReader(w, r.Body, 1<<20)
+	method := http.MethodGet
+	if r.Method == http.MethodPost {
+		method = http.MethodPost
 	}
-	req, err := http.NewRequestWithContext(r.Context(), r.Method, endpoint, body)
+	req, err := http.NewRequestWithContext(r.Context(), method, endpoint, nil)
 	if err != nil {
-		w.WriteHeader(400)
+		w.WriteHeader(500)
 		return
+	}
+	if method == http.MethodPost {
+		req.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		req.ContentLength = -1
 	}
 	req.Header.Set("X-Katvero-Path", "/"+strings.TrimPrefix(r.URL.Path, "/"))
 	req.Header.Set("Authorization", "Bearer "+b.key)

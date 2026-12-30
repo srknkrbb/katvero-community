@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Restrict outbound requests to the fixed Katvero API endpoint at the HTTP transport boundary. Reject unexpected destinations and redirects.
+
 ## 1.0.1
 
 - Move persistent state, device inspection and automation services outside Grafana.

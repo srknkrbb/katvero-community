@@ -4,7 +4,7 @@
     ".gitignore"
   ],
   [
-    "cfef83f488a175cae1494d95e7420cc6e897ca87c2ffb2fcc0d18def5067e885",
+    "30d56dcb32be0cead556cb0d73f79a700e87a09b38b0c28cdbc5cf097f57c923",
     "GRAFANA.md"
   ],
   [
@@ -24,15 +24,15 @@
     "NOTICES.txt"
   ],
   [
-    "f5b584742a010f9a90e801e8a6da4a0f3a1a3d4809e13d671e9fddee14a192f2",
+    "e42644a1855c8d0159230611a4ebd4f9b76ad7f9725fae14bd28f00356b93011",
     "README.md"
   ],
   [
-    "74218a92c3a097cab50ad7c04d90755e7d6f6df7202e0d1122fa321881a86b55",
+    "7311b6b8f503250bf71bb2eeed6129839a1b6a905f905124e3f23bb480dc33fb",
     "REVIEW.md"
   ],
   [
-    "6fc036d36c9fbf4a3206f3cd1f71d71995a123a794606d624004a1f8f3a58bfe",
+    "c375f4e27915fee19856ed9084cb6e94f4f08fabddd7f495fa6f514e1251a57b",
     "SECURITY.md"
   ],
   [
@@ -136,7 +136,7 @@
     "delivery/v1/loki.yaml"
   ],
   [
-    "a236d8dc8ac6be775312d42009ce4af304aae601eba5bcdf844ea58f2aec881f",
+    "62fc225c6550c84ce9d94ffc0d6ea9230c4b40235bf96209fd91532f6a99c88d",
     "delivery/v1/manage.py"
   ],
   [
@@ -284,7 +284,7 @@
     "plugin/.npmrc"
   ],
   [
-    "583c170a583920b95db5a74cb2fb33891aec566a070b55101962470ad2f9df96",
+    "2fe7f826bec63bb8a5d91f2594692b5a86159a9c7aaf2c0d2db1ece732577196",
     "plugin/CHANGELOG.md"
   ],
   [
@@ -300,7 +300,7 @@
     "plugin/NOTICES.txt"
   ],
   [
-    "83b09dea613983301aba49067858bf518ae7e2c66bae66169ccf6013c3b51c1c",
+    "75332a6844dadbe3a30a88c561de5a14e90e59ce0aeb5dd178ab81bc83a07923",
     "plugin/README.md"
   ],
   [
@@ -312,11 +312,11 @@
     "plugin/go.sum"
   ],
   [
-    "fa1dd195974551a84b9f6e8edecba812d9bc26be44f7e3a96654e360cfab1960",
+    "fba2f01a935c65ca1c951770dd5ae874c8b6f1dca78a2794cd817fa7fdc84ae5",
     "plugin/package-lock.json"
   ],
   [
-    "7036edfbb90e80c779c69a2ed52e84f7f8d6fc2c9611e0f7c6ee610233c828e7",
+    "4e9736d93bb9b7ef7c051e4ef2535131710f5df212c2bba980e139d86f556e05",
     "plugin/package.json"
   ],
   [
@@ -324,11 +324,11 @@
     "plugin/package.py"
   ],
   [
-    "e1c901476cc30260eb338b76561424ae8ed62fe4ca6bdbe81820e8b9ec29f4bc",
+    "f0bc16438e4a8c37506735e4100f58aa8a21942e6fd632078d5af69c8d3d2a57",
     "plugin/pkg/main.go"
   ],
   [
-    "f0b24cfec5d0026707877dc547de09ca624f1f2a64df165c667c2609577050cd",
+    "837a8c8d2bc7ec84d160acf6cff67106a72810602983ab87342eb288f7469ae4",
     "plugin/pkg/main_test.go"
   ],
   [
@@ -344,7 +344,7 @@
     "plugin/src/img/office.jpg"
   ],
   [
-    "bf83a0b644cf9495f5875ab443a9895df0f07f63ce2a22b043e1bc8312c115a2",
+    "d61b86124157ee53d15924064bc80008d4a96178b92ab9904ccb72d2ff9d04cd",
     "plugin/src/module.tsx"
   ],
   [
@@ -384,7 +384,7 @@
     "plugin/src/office/tr.json"
   ],
   [
-    "221609edd3a7dd055f4eadbf1e4154088e8512ea2a8404ab540d60a172260172",
+    "6d755f8fdc7eeba6067dcf2aef1d95716c2d29e35836d42ba9f06904912d5e29",
     "plugin/src/plugin.json"
   ],
   [

@@ -1,6 +1,6 @@
-# Katvero 1.0.1 · Grafana review
+# Katvero 1.0.2 · Grafana review
 
-Use the [platform tag](https://github.com/srknkrbb/katvero-community/tree/v1.0.1) for Docker Compose. The [catalog source tag](https://github.com/srknkrbb/katvero-community/tree/grafana-v1.0.1) contains the same plugin subtree with src/plugin.json at its root. See plugin/README.md for the Webpack and Mage build. The original Agent Office screenshot is illustrative and uses synthetic data.
+Use the [platform tag](https://github.com/srknkrbb/katvero-community/tree/v1.0.2) for Docker Compose. The [catalog source tag](https://github.com/srknkrbb/katvero-community/tree/grafana-v1.0.2) contains the same plugin subtree with src/plugin.json at its root. See plugin/README.md for the Webpack and Mage build. The original Agent Office screenshot is illustrative and uses synthetic data.
 
 ## Review procedure
 

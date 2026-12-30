@@ -6,4 +6,8 @@ The upstream OpenBao 2.7.4 binary linked go-jose/v3 3.0.5. The Katvero build upd
 
 The 1.0.0 ARM64 and emulated AMD64 lab scans covered 14 service images per architecture. They found no critical or high severity issues at scan time. Each architecture had 106 medium and 9 low findings, including duplicates across images. Scanning each unpacked plugin backend separately identified four medium OpenTelemetry findings. Rebuild and rescan dependencies before operational use. JWT and Okta SSO require separate verification.
 
-The 1.0.1 preview separates the app and the Katvero API. See GRAFANA.md for authentication, deployment isolation and residual transport risks. Earlier scan totals do not cover this new build.
+The 1.0.2 preview separates the app and the Katvero API. See GRAFANA.md for authentication, deployment isolation and residual transport risks. Earlier scan totals do not cover this new build.
+
+### 1.0.2 outbound request policy
+
+The app creates a new request for a constant internal endpoint. The transport checks the exact URL, Host and method before sending. Incoming headers cannot override the destination. Redirects are rejected. Only an authenticated administrator may supply a bounded POST body. Keep the dedicated API network isolated. The internal HTTP hop does not provide encryption.
