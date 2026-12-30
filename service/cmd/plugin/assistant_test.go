@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+package main
+
+import (
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestReadAnalysis(t *testing.T) {
+	for _, v := range []struct {
+		flag, body string
+		code       int
+	}{{"0", "{}", 503}, {"1", `{"question":"why?","minutes":15,"url":"x"}`, 400}, {"1", `{"question":"password","minutes":15}`, 400}, {"1", `{"question":"why?","minutes":1}`, 400}} {
+		t.Setenv("KATVERO_LOCAL_AI", v.flag)
+		w := httptest.NewRecorder()
+		serveAnalysis(w, httptest.NewRequest("POST", "/", strings.NewReader(v.body)))
+		if w.Code != v.code {
+			t.Fatal(w.Code)
+		}
+	}
+}
+func TestLocalQwen(t *testing.T) {
+	if os.Getenv("TEST_LOCAL_QWEN") != "yes" {
+		t.Skip()
+	}
+	for _, data := range []string{`{"Question":"What is the likely root cause?","Minutes":15,"Targets":2,"DownNow":1,"HadOutage":1,"Firing":1,"LogLines":120,"ErrorLines":15,"Refused":15,"Timeouts":0,"OutageWithErrors":1}`, `{"Question":"What is the likely root cause?","Minutes":15,"Targets":2,"DownNow":0,"HadOutage":0,"Firing":0,"LogLines":120,"ErrorLines":0,"Refused":0,"Timeouts":0,"OutageWithErrors":0}`} {
+		w := httptest.NewRecorder()
+		serveAnalysis(w, httptest.NewRequest("POST", "/", strings.NewReader(data)))
+		if w.Code != 200 {
+			t.Fatal(w.Code)
+		}
+		t.Log(w.Body.String())
+	}
+}
+func TestPlanningValidation(t *testing.T) {
+	d := rackUnit{Name: "A", Model: "Rack server", Kind: "Server", U: 2, Size: 2}
+	p := capacityPlan{Customers: []planningCustomer{{"Example", []cabinet{{"Rack", 4, []rackUnit{d}}}}}}
+	if !validPlan(p) {
+		t.Fatal("valid rack")
+	}
+	d.Name = "B"
+	d.U = 3
+	r := &p.Customers[0].Racks[0]
+	r.Devices = append(r.Devices, d)
+	if validPlan(p) {
+		t.Fatal("overlap")
+	}
+	r.Devices[1].U = 4
+	if validPlan(p) {
+		t.Fatal("overflow")
+	}
+}

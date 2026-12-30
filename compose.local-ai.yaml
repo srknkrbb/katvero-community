@@ -1,0 +1,31 @@
+# Optional offline inference. Pass an absolute path to a local Qwen3-4B GGUF.
+services:
+  katvero-api:
+    environment:
+      KATVERO_LOCAL_AI: "1"
+    networks: [inference]
+  assistant:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:1643806f19c11bb7fbc84716d09ca3a7ee66b39b944e53d05e84e7e8d04340c6
+    command: ["-m","/model.gguf","--alias","local","--host","0.0.0.0","--port","8080","-t","5","-tb","5","-np","1","-c","4096","--reasoning","off","--no-webui","--log-disable"]
+    user: "${KATVERO_MODEL_UID:-472:472}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 5g
+    cpus: 5
+    pids_limit: 128
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    networks: [inference]
+    volumes:
+      - type: bind
+        source: ${KATVERO_GGUF:?Set the absolute path of a local Qwen3-4B GGUF}
+        target: /model.gguf
+        read_only: true
+        bind:
+          create_host_path: false
+networks:
+  inference:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${KATVERO_INFERENCE_SUBNET:-10.248.224.16/28}

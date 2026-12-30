@@ -12,10 +12,22 @@ export function queries(minutes: Scope) {
     failures: "min_over_time(up[" + minutes + "m])",
     logs:
       "sum by (instance) (count_over_time(" + logs + " [" + minutes + "m]))",
+    refused:
+      "sum by (instance) (count_over_time(" +
+      logs +
+      ' |~ "(?i)connection refused|econnrefused" [' +
+      minutes +
+      "m]))",
+    timeouts:
+      "sum by (instance) (count_over_time(" +
+      logs +
+      ' |~ "(?i)timeout|timed out" [' +
+      minutes +
+      "m]))",
     errors:
       "sum by (instance) (count_over_time(" +
       logs +
-      ' |~ "(?i)error|failed|failure|fatal|scrape down|timeout" [' +
+      ' |~ "(?i)error|failed|failure|fatal|scrape down|timeout|timed out|connection refused|econnrefused" [' +
       minutes +
       "m]))",
   };
@@ -29,7 +41,7 @@ export async function collect(minutes: Scope): Promise<Snapshot> {
   const time = Date.now();
   const expressions = queries(minutes);
   async function read(key: Source): Promise<Result> {
-    const loki = key === "logs" || key === "errors";
+    const loki = ["logs", "errors", "refused", "timeouts"].includes(key);
     const url =
       path +
       (loki ? "loki/loki/api/v1/query" : "victoria_metrics/api/v1/query");
@@ -72,10 +84,19 @@ export async function collect(minutes: Scope): Promise<Snapshot> {
       clearTimeout(timer);
     }
   }
-  const [up, alerts, failures, logs, errors] = await Promise.all(
-    (Object.keys(expressions) as Source[]).map(read),
-  );
-  return { time, minutes, up, alerts, failures, logs, errors };
+  const [up, alerts, failures, logs, refused, timeouts, errors] =
+    await Promise.all((Object.keys(expressions) as Source[]).map(read));
+  return {
+    time,
+    minutes,
+    up,
+    alerts,
+    failures,
+    logs,
+    refused,
+    timeouts,
+    errors,
+  };
 }
 const total = (v: Entry[]) => v.reduce((sum, e) => sum + e.value, 0);
 export function count(v: Result) {
@@ -134,7 +155,9 @@ export function parse(text: string, last: Context, targets: string[]): Context {
                     s,
                   )
                 ? "metrics"
-                : /problem|sorun/.test(s)
+                : /problem|sorun|root cause|kök neden|neden|why|diagnos|recommend|öner|investigate|wrong|happen|anomal|troubleshoot/.test(
+                      s,
+                    )
                   ? "health"
                   : period ||
                       match ||

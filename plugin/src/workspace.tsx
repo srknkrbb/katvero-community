@@ -1,3 +1,5 @@
+import { analyze, Insight, observations } from "./assistant";
+import { Planner } from "./planner";
 import * as React from "react";
 import { Icon } from "@grafana/ui";
 import {
@@ -12,13 +14,14 @@ import {
   Scope,
   Snapshot,
 } from "./evidence";
-import { skin } from "./workspaceStyle";
+import { skin, rackStyle } from "./workspaceStyle";
 
 const nav = [
   ["Operations", "overview", "Overview", "apps"],
   ["Operations", "chat", "Ask Katvero", "comment-alt"],
   ["Operations", "ai-live", "Incidents", "bell"],
   ["Operations", "office", "Topology", "cube"],
+  ["Infrastructure", "planning", "Customers & racks", "cube"],
   ["Infrastructure", "msp", "Inventory", "database"],
   ["Infrastructure", "discovery", "Discovery", "search"],
   ["Infrastructure", "topology", "Connections", "share-alt"],
@@ -34,6 +37,7 @@ const nav = [
 ] as const;
 export const screenKeys = new Set<string>(nav.map((x) => x[1]));
 const restricted = [
+  "planning",
   "discovery",
   "policies",
   "history",
@@ -42,7 +46,12 @@ const restricted = [
   "connections",
 ];
 type Go = (s: string) => void;
-type Turn = { text: string; ctx: Context; result: Snapshot };
+type Turn = {
+  text: string;
+  ctx: Context;
+  result: Snapshot;
+  ai?: Insight | null;
+};
 const clock = (d: number) =>
   new Date(d).toLocaleTimeString("en-GB", {
     hour: "2-digit",
@@ -80,12 +89,48 @@ function Orbit() {
 }
 function Answer({ turn }: { turn: Turn }) {
   const { result, ctx } = turn;
-  const [answer, sources] = explain(result, ctx);
+  const [answer, selected] = explain(result, ctx);
+  const sources = turn.ai
+    ? (Object.keys(queries(ctx.minutes)) as Array<
+        keyof ReturnType<typeof queries>
+      >)
+    : selected;
+  const facts = observations("", result, ctx);
   return (
     <div className="kwturn">
       <div className="kwquestion">{turn.text}</div>
       <strong>✦ &nbsp; Katvero</strong>
+      {turn.ai ? (
+        <section
+          style={{
+            borderLeft: "3px solid #42d6b1",
+            padding: "4px 18px",
+            margin: "15px 0",
+            background: "#10242e",
+            borderRadius: 8,
+          }}
+        >
+          <small>
+            LOCAL AI ·{" "}
+            {facts.Targets && facts.LogLines ? "Qwen3-4B" : "Partial evidence"}
+          </small>
+          <h4>Root cause assessment</h4>
+          <p>{turn.ai.Hypothesis}</p>
+          <h4>Recommended check</h4>
+          <p>{turn.ai.Recommendation}</p>
+        </section>
+      ) : turn.ai === null ? (
+        <p>Local analysis unavailable. Showing query results only.</p>
+      ) : null}
       <p>{answer}</p>
+      {turn.ai && (
+        <small>
+          Down now {facts.DownNow ?? "—"} / {facts.Targets ?? "—"} · Firing{" "}
+          {facts.Firing ?? "—"} · Logs {facts.LogLines ?? "—"} · Error matches{" "}
+          {facts.ErrorLines ?? "—"} · Refused {facts.Refused ?? "—"} · Timeouts{" "}
+          {facts.Timeouts ?? "—"}
+        </small>
+      )}
       {sources.length > 0 && (
         <>
           <small>
@@ -107,7 +152,9 @@ function Answer({ turn }: { turn: Turn }) {
             {sources.map((k) => (
               <div key={k}>
                 <small>
-                  {["logs", "errors"].includes(k) ? "Loki" : "VictoriaMetrics"}{" "}
+                  {["logs", "errors", "refused", "timeouts"].includes(k)
+                    ? "Loki"
+                    : "VictoriaMetrics"}{" "}
                   ·{" "}
                   {result[k] === null
                     ? "Unavailable"
@@ -202,7 +249,11 @@ export function Workspace({
     try {
       const result =
         ctx.intent === "help" && snap ? snap : await collect(ctx.minutes);
-      remember((prev) => [...prev.slice(-11), { text, ctx, result }]);
+      const ai =
+        admin && ctx.intent !== "help"
+          ? await analyze(text, result, ctx)
+          : undefined;
+      remember((prev) => [...prev.slice(-11), { text, ctx, result, ai }]);
       if (ctx.intent !== "help") set(result);
     } finally {
       wait(false);
@@ -282,7 +333,10 @@ export function Workspace({
   );
   return (
     <div className="kat kw">
-      <style>{skin}</style>
+      <style>
+        {skin}
+        {rackStyle}
+      </style>
       <nav aria-label="Workspace" className={mobile ? "opened" : ""}>
         <div className="kwbrand">
           <img
@@ -298,7 +352,7 @@ export function Workspace({
           </button>
         </div>
         <div className="kwname">
-          <Icon name="building" />
+          <Icon name="cube" />
           {name || "Workspace"}
         </div>
         {visible.map(([section, id, label, icon], i) => (
@@ -366,6 +420,8 @@ export function Workspace({
         </div>
         {!selected ? (
           <p>This page is unavailable for your role.</p>
+        ) : tab === "planning" ? (
+          <Planner />
         ) : active ? (
           <div className="kwbody">
             {overview && (
@@ -485,7 +541,7 @@ export function Workspace({
               <div className="kwchat">
                 <div className="kwhead">
                   <span className="kwsignal">
-                    ✦ &nbsp; READ-ONLY · GUIDED QUERIES
+                    ✦ &nbsp; READ-ONLY · LOCAL EVIDENCE
                   </span>
                   <button
                     disabled={busy}
@@ -503,8 +559,9 @@ export function Workspace({
                     <h3>Explore metrics and logs together</h3>
                     <p>
                       Ask about scrape availability, log counts, error patterns
-                      or firing alerts. Follow up with another time range.
-                      Answers use fixed queries against your Grafana sources.
+                      or firing alerts. Follow up with another time range. Ask
+                      for a likely cause and a verification step. Local AI uses
+                      selected counts when enabled.
                     </p>
                     {suggestions}
                   </>
@@ -513,7 +570,7 @@ export function Workspace({
                   {turns.map((turn, i) => (
                     <Answer key={i} turn={turn} />
                   ))}
-                  {busy && <p>Checking VictoriaMetrics and Loki…</p>}
+                  {busy && <p>Reviewing VictoriaMetrics and Loki evidence…</p>}
                   {turns.length > 0 && !busy && (
                     <div className="promptrow">
                       {[
@@ -544,7 +601,7 @@ export function Workspace({
                   </select>
                   {composer}
                   <small>
-                    Local session · Last 12 exchanges · No external model ·
+                    Local session · Last 12 exchanges · No cloud inference ·
                     Never enter credentials
                   </small>
                 </div>

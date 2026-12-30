@@ -61,3 +61,20 @@ export const skin = `
 @media(max-width:880px){.kw .kwtiles{grid-template-columns:1fr 1fr}.kw .kwpanes{grid-template-columns:1fr}.kw .orbit{opacity:.4}}
 @media(max-width:800px){.kf .kat.kw{display:block}.kf .kw>nav{position:static;height:auto;max-height:65vh;padding:10px}.kf .kw>nav:not(.opened)>:not(.kwbrand){display:none}.kf .kw>nav .kwbrand button{display:flex;margin-left:auto}.kw .kwbrand{padding-bottom:0}.kw .askhero,.kw .kwtiles button,.kw .kwcard{padding:13px}.kw .kwtools small{display:none}.kw .kwtiles{gap:8px}.kw .kwtarget{grid-template-columns:1fr 52px 15px}.kw .kwtarget small{display:none}.kw .orbit{display:none}}
 `;
+export const rackStyle = `
+.kw .kplan fieldset{border:0;min-width:0;padding:0}
+.kw .kplan form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.kw .kplan :is(button,input,select){padding:8px 12px;color:#ecf4ff;background:#152132;border:1px solid #314362;border-radius:7px}
+.kw .kplan button:hover,.kw .kplan button[aria-pressed=true]{border-color:#60e3cc;color:#60e3cc}
+.kplan [type=number]{width:75px}
+.kplan [role=status]{color:#ffce84}
+.kplan .kpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;margin-top:18px}
+.kw .kplan .kprow{display:block;text-align:left;width:100%;margin-bottom:7px}
+.kplan .cabinet{display:grid;grid-template-columns:30px 1fr;margin-top:14px;background:#080d16;border:7px solid #34435a;border-radius:8px;max-height:540px;overflow:auto}
+.kplan .cabinet div{grid-column:1;padding:6px;color:#90a4bd;border-bottom:1px solid #253148;font:12px monospace}
+.kw .kplan .cabinet button{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:6px;border-radius:3px;background:linear-gradient(#334257,#151f2c);padding:3px 8px;text-align:left;font-size:12px;overflow:hidden}
+.cabinet button span:last-child{width:38%;height:85%;flex:none}
+.cabinet .bays{background:repeating-linear-gradient(90deg,#101925 0 12px,#58b697 12px 14px,#465262 14px 18px)}
+.cabinet .ports{background:repeating-linear-gradient(90deg,#0a1019 0 7px,#97acc4 7px 9px);border-block:3px solid #697b8e}
+.cabinet .power{background:radial-gradient(circle,#0b1722 30%,#63809c 35%,#0c1523 50%) 0 0/24px 24px;border-right:24px double #718096}
+`;

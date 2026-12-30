@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"regexp"
+	"strings"
+)
+
+type rackUnit struct {
+	Name, Model, Kind, Parent, Services string
+	U, Size                             int
+}
+type cabinet struct {
+	Name    string
+	Height  int
+	Devices []rackUnit
+}
+type planningCustomer struct {
+	Name  string
+	Racks []cabinet
+}
+type capacityPlan struct {
+	Revision  int
+	Customers []planningCustomer
+}
+
+var planText = regexp.MustCompile(`^[\pL\pN .,()_+/:#-]{1,100}$`)
+
+func validPlan(p capacityPlan) bool {
+	if p.Customers == nil || len(p.Customers) > 100 {
+		return false
+	}
+	names := map[string]bool{}
+	unique := func(set map[string]bool, s string) bool {
+		k := strings.ToLower(strings.TrimSpace(s))
+		if k == "" || !planText.MatchString(s) || set[k] {
+			return false
+		}
+		set[k] = true
+		return true
+	}
+	for _, c := range p.Customers {
+		if !unique(names, c.Name) || c.Racks == nil || len(c.Racks) > 100 {
+			return false
+		}
+		racks := map[string]bool{}
+		devices := map[string]bool{}
+		for _, r := range c.Racks {
+			if !unique(racks, r.Name) || r.Height < 1 || r.Height > 52 || r.Devices == nil || len(r.Devices) > 200 {
+				return false
+			}
+			var used [53]bool
+			hosts := map[string]bool{}
+			for _, d := range r.Devices {
+				if d.Kind == "Server" {
+					hosts[d.Name] = true
+				}
+			}
+			for _, d := range r.Devices {
+				if !unique(devices, d.Name) || !planText.MatchString(d.Model) || (d.Services != "" && !planText.MatchString(d.Services)) {
+					return false
+				}
+				if d.Kind == "VM" {
+					if !hosts[d.Parent] || d.U != 0 || d.Size != 0 {
+						return false
+					}
+					continue
+				}
+				if (d.Kind != "Server" && d.Kind != "Switch" && d.Kind != "Storage") || d.Parent != "" || d.U < 1 || d.Size < 1 || d.Size > 52 || d.U > r.Height-d.Size+1 {
+					return false
+				}
+				for u := d.U; u < d.U+d.Size; u++ {
+					if used[u] {
+						return false
+					}
+					used[u] = true
+				}
+			}
+		}
+	}
+	return true
+}
+func servePlanning(w http.ResponseWriter, r *http.Request, dir string) {
+	if r.URL.RawQuery != "" || (r.Method != "GET" && r.Method != "POST") {
+		w.WriteHeader(405)
+		return
+	}
+	db, err := openJournal(dir)
+	if err != nil {
+		w.WriteHeader(500)
+		return
+	}
+	defer db.Close()
+	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS cabinet_plan(id INTEGER PRIMARY KEY,rev INTEGER,body TEXT); INSERT OR IGNORE INTO cabinet_plan VALUES(1,0,'[]')"); err != nil {
+		w.WriteHeader(500)
+		return
+	}
+	var p capacityPlan
+	if r.Method == "POST" {
+		if !decodeInput(w, r, &p, 128000) || !validPlan(p) {
+			w.WriteHeader(400)
+			return
+		}
+		data, _ := json.Marshal(p.Customers)
+		res, e := db.Exec("UPDATE cabinet_plan SET rev=rev+1,body=? WHERE id=1 AND rev=?", string(data), p.Revision)
+		if e != nil {
+			w.WriteHeader(500)
+			return
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			w.WriteHeader(409)
+			return
+		}
+		p.Revision++
+	} else {
+		var data string
+		if db.QueryRow("SELECT rev,body FROM cabinet_plan WHERE id=1").Scan(&p.Revision, &data) != nil || json.Unmarshal([]byte(data), &p.Customers) != nil {
+			w.WriteHeader(500)
+			return
+		}
+	}
+	json.NewEncoder(w).Encode(p)
+}

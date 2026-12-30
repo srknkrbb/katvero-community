@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-preview.4
+
+- Add optional local inference for Ask Katvero and an administrative customer and rack planner.
+
 ## 1.1.0-preview.3
 
 - Pin the React renderer for the bundled Grafana, open a new English workspace and investigate signals with guided queries.

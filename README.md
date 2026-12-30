@@ -1,4 +1,4 @@
-# Katvero · Community 1.1.0-preview.3
+# Katvero · Community 1.1.0-preview.4
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -26,7 +26,21 @@ Open http://127.0.0.1:18976/ locally and create a synthetic administrator and cu
 
 Open Overview or Ask Katvero after creating a workspace. Ask “How healthy is my infrastructure?” and follow up with “Any errors in the last hour?” or select one of the observed targets. View evidence shows the queries used for that answer.
 
-The guided assistant queries the bundled Grafana data sources through the signed-in session. It uses VictoriaMetrics scrape availability, current firing alert series and counts from Loki streams labelled `job="katvero"`. Error matches are patterns, not confirmed incidents. Time windows are 15 minutes, 1 hour, 6 hours or 24 hours. Samples may cover only part of the selected period. Target selection filters returned series by instance. No raw log lines or operator prompts are sent to a model. The last 12 exchanges are held in page memory until cleared or reloaded.
+The guided assistant queries the bundled Grafana data sources through the signed-in session. It uses VictoriaMetrics scrape availability, current firing alert series and counts from Loki streams labelled `job="katvero"`. Error matches are patterns, not confirmed incidents. Time windows are 15 minutes, 1 hour, 6 hours or 24 hours. Samples may cover only part of the selected period. Target selection filters returned series by instance. The default deployment uses query results alone. Admins can enable local Qwen3-4B with a compatible local GGUF file and llama.cpp on the private inference network. The model receives the current question and numeric counts only. Never include secrets in questions. No automatic remediation is available in chat. The last 12 exchanges are held in page memory until cleared or reloaded.
+
+### Optional local inference
+
+Set KATVERO_GGUF to the absolute path of a readable Qwen3-4B GGUF and KATVERO_MODEL_UID to its numeric uid:gid. Use the same Compose project and local overrides as the workspace.
+
+```sh
+docker compose -f compose.yaml -f compose.local-ai.yaml up -d assistant katvero-api
+```
+
+The tested host is ARM64. Allow 5 GiB for inference. There is one inference slot. When it is busy, offline or exceeds 26 seconds, the workspace still displays the measured results. Hypotheses need human verification. Log matches and failed scrapes on the same instance in the same time window do not establish causation. Browser-provided counts are advisory. No commands or model-generated queries are executed.
+
+### Customers & racks
+
+Admins can maintain a shared SQLite planning register with named customers, cabinets, U positions, generic front/rear diagrams and hosted VMs. Save each change before switching customers. This register does not change workspace access, connect networks or scope telemetry. Do not store credentials here. For future product images use an approved local catalog keyed by vendor, model, revision and panel side, with attribution and redistribution rights. Keep the schematic fallback when identity or rights are uncertain.
 
 ## Local verification
 
