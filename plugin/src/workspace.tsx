@@ -1,3 +1,5 @@
+import { Networks, consoleStyle, request } from "./networks";
+import { Customers, CustomerPage } from "./customer-pages";
 import { Collectors } from "./collectors";
 import { CustomerView, customerEvidence } from "./customer";
 import { tree, Plan } from "./infrastructure";
@@ -27,9 +29,11 @@ const nav = [
   ["Operations", "chat", "Ask Katvero", "comment-alt"],
   ["Operations", "ai-live", "Incidents", "bell"],
   ["Operations", "office", "Topology", "cube"],
+  ["Assets", "customers", "Customers", "users-alt"],
   ["Assets", "planning", "Infrastructure", "cube"],
   ["Assets", "collectors", "Collectors", "database"],
   ["Assets", "msp", "Inventory", "database"],
+  ["Assets", "networks", "Networks", "share-alt"],
   ["Assets", "discovery", "Discovery", "search"],
   ["Assets", "topology", "Connections", "share-alt"],
   ["Observability", "monitor-metrics", "Metrics", "graph-bar"],
@@ -44,6 +48,8 @@ const nav = [
 ] as const;
 export const screenKeys = new Set<string>(nav.map((x) => x[1]));
 const restricted = [
+  "customers",
+  "networks",
   "collectors",
   "planning",
   "discovery",
@@ -212,48 +218,164 @@ function Answer({ turn }: { turn: Turn }) {
   );
 }
 
-export function Workspace({
-  tenant,
-  tab,
-  go,
-  admin,
-  name,
-  children,
-}: {
+type Props = {
   tenant?: Plan;
   tab: string;
   go: Go;
   admin: boolean;
   name: string;
   children: React.ReactNode;
+};
+const choice = "katvero.customer.v12";
+export function Workspace(props: Props) {
+  const [plan, store] = React.useState<Plan>();
+  const [name, pick] = React.useState(
+    () => sessionStorage.getItem(choice) || "",
+  );
+  const [failure, fail] = React.useState(false);
+  const update = React.useCallback(
+    (p: Plan) =>
+      store((prev) => (!prev || prev.Revision < p.Revision ? p : prev)),
+    [],
+  );
+  React.useEffect(() => {
+    if (!props.admin || props.tenant) return;
+    let alive = true;
+    async function refresh() {
+      try {
+        const p = await request<Plan>("planning");
+        if (alive) {
+          update(p);
+          fail(false);
+        }
+      } catch {
+        if (alive) fail(true);
+      }
+    }
+    void refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [props.admin, props.tenant, update]);
+  if (!props.admin || props.tenant)
+    return (
+      <Scoped {...props} key={props.tenant?.Customers[0]?.Name || "viewer"} />
+    );
+  if (failure || !plan)
+    return (
+      <p>
+        {failure
+          ? "Cannot confirm customer access. Reload to retry."
+          : "Loading customers…"}
+      </p>
+    );
+  const customer = plan.Customers.find((c) => c.Name === name);
+  function change(p: Plan, next: string) {
+    sessionStorage.setItem(choice, next);
+    update(p);
+    pick(next);
+  }
+  const scope = customer
+    ? { Customers: [customer], Revision: plan.Revision }
+    : undefined;
+  const tab = name && !scope ? "customers" : props.tab;
+  return (
+    <Scoped
+      {...props}
+      tab={tab}
+      key={JSON.stringify([name, name ? plan.Revision : 0])}
+      name={name || props.name}
+      full={plan}
+      managed={scope}
+      change={change}
+      update={update}
+    />
+  );
+}
+function Scoped({
+  tenant,
+  tab,
+  go,
+  admin,
+  name,
+  children,
+  full,
+  managed,
+  change,
+  update,
+}: Props & {
+  full?: Plan;
+  managed?: Plan;
+  change?: (p: Plan, n: string) => void;
+  update?: (p: Plan) => void;
 }) {
+  const customerPlan = tenant || managed;
+  const root = React.useMemo(
+    () => (customerPlan ? tree(customerPlan)[0]?.focus : undefined),
+    [customerPlan],
+  );
+  const operational = [
+    "overview",
+    "chat",
+    "monitor-logs",
+    "monitor-alerts",
+    "monitor-metrics",
+    "office",
+    "ai-live",
+    "msp",
+    "topology",
+  ];
+  const shared = [
+    "credentials",
+    "integrations",
+    "policies",
+    "history",
+    "connections",
+    "checks",
+  ];
+  const global = () => {
+    if (full && change) change(full, "");
+  };
   const [data, set] = React.useState<Snapshot>();
   const [minutes, period] = React.useState<Scope>(15);
   const [turns, remember] = React.useState<Turn[]>([]);
   const [draft, edit] = React.useState("");
   const [busy, wait] = React.useState(false);
   const [mobile, toggle] = React.useState(false);
-  const [focus, setFocus] = React.useState<Focus | undefined>(() =>
-    tenant ? tree(tenant)[0].focus : undefined,
-  );
+  const [focus, setFocus] = React.useState<Focus | undefined>(() => root);
   const [blocked, block] = React.useState("");
   const epoch = React.useRef(0);
-  const choose = React.useCallback((next?: Focus) => {
-    epoch.current++;
-    setFocus(next);
-    pick("");
-    set(undefined);
-    remember([]);
-    edit("");
-    block("");
-  }, []);
+  const choose = React.useCallback(
+    (next?: Focus) => {
+      epoch.current++;
+      setFocus(next || root);
+      pick("");
+      set(undefined);
+      remember([]);
+      edit("");
+      block("");
+    },
+    [root],
+  );
   const [scope, pick] = React.useState("");
   const [refresh, reload] = React.useState(0);
   const input = React.useRef<HTMLInputElement>(null);
   const bottom = React.useRef<HTMLDivElement>(null);
   const visible = nav.filter(([, id]) =>
     tenant
-      ? ["chat", "planning"].includes(id)
+      ? [
+          "chat",
+          "planning",
+          "overview",
+          "msp",
+          "office",
+          "topology",
+          "monitor-logs",
+          "monitor-alerts",
+          "monitor-metrics",
+        ].includes(id)
       : admin || !restricted.includes(id),
   );
   const [denied, deny] = React.useState(false);
@@ -281,7 +403,9 @@ export function Workspace({
   const selected = visible.find(([, id]) => id === tab);
   const overview = tab === "overview",
     chat = tab === "chat";
-  const active = !denied && (overview || chat);
+  const active =
+    !denied &&
+    (overview || chat || (!!customerPlan && operational.includes(tab)));
   React.useEffect(() => {
     if (!active || (focus && !focus.targets.length)) return;
     let stopped = false,
@@ -298,9 +422,13 @@ export function Workspace({
         return;
       }
       try {
-        const snap = tenant
-          ? await customerEvidence(focus, minutes)
-          : await collect(minutes, focus?.targets);
+        const snap =
+          tenant ||
+          (managed &&
+            focus?.targets.length &&
+            focus.targets.every((t) => t.startsWith("kvc:")))
+            ? await customerEvidence(focus, minutes)
+            : await collect(minutes, focus?.targets);
         if (!stopped) set(snap);
       } catch {
         if (!stopped) deny(true);
@@ -500,6 +628,7 @@ export function Workspace({
         {skin}
         {rackStyle}
       </style>
+      <style>{consoleStyle}</style>
       <nav aria-label="Workspace" className={mobile ? "opened" : ""}>
         <div className="kwbrand">
           <img
@@ -514,10 +643,31 @@ export function Workspace({
             <Icon name="bars" />
           </button>
         </div>
-        <div className="kwname">
-          <Icon name="cube" />
-          {name || "Workspace"}
-        </div>
+        {full && change ? (
+          <label className="customer-picker">
+            Customer
+            <select
+              aria-label="Switch customer"
+              value={managed ? name : ""}
+              onChange={(e) => {
+                change(full, e.target.value);
+                if (tab === "customers") go("overview");
+              }}
+            >
+              <option value="">Workspace · {managed ? "All" : name}</option>
+              {full.Customers.map((c) => (
+                <option key={c.Name} value={c.Name}>
+                  {c.Name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <div className="kwname">
+            <Icon name="cube" />
+            {name || "Workspace"}
+          </div>
+        )}
         {visible.map(([section, id, label, icon], i) => (
           <React.Fragment key={id}>
             {visible[i - 1]?.[0] !== section && (
@@ -586,31 +736,78 @@ export function Workspace({
           </div>
         </div>
         <style>{treeStyle}</style>
-        {active && focus && (
+        {active && focus && (overview || chat) && (
           <div className="infScope">
             <b>{focus.path}</b>
             <span>
               {focus.level} · {focus.targets.length} linked
             </span>
             <button onClick={() => navigate("planning")}>Change scope</button>
-            <button
-              disabled={busy}
-              onClick={() => choose(tenant ? tree(tenant)[0].focus : undefined)}
-            >
-              {tenant ? "All customer targets" : "Use entire workspace"}
+            <button disabled={busy} onClick={() => choose(root)}>
+              {customerPlan ? "All customer targets" : "Use entire workspace"}
             </button>
           </div>
         )}
-        {active && focus && (!focus.targets.length || blocked) && (
-          <p role="status">
-            {blocked ||
-              "No linked targets in this scope. Link a device or service in Infrastructure to ask a question."}
-          </p>
-        )}
+        {active &&
+          focus &&
+          (overview || chat) &&
+          (!focus.targets.length || blocked) && (
+            <p role="status">
+              {blocked ||
+                "No linked targets in this scope. Link a device or service in Infrastructure to ask a question."}
+            </p>
+          )}
         {!selected ? (
           <p>This page is unavailable for your role.</p>
+        ) : tab === "customers" && full && change ? (
+          <Customers
+            plan={full}
+            change={(p, n) => {
+              change(p, n);
+              go("overview");
+            }}
+          />
+        ) : (tab === "networks" || tab === "discovery") &&
+          managed &&
+          full &&
+          update ? (
+          <Networks
+            key={tab}
+            plan={full}
+            customer={name}
+            update={update}
+            go={go}
+            discovery={tab === "discovery"}
+          />
+        ) : tab === "networks" || tab === "discovery" ? (
+          <div className="kwbody ns">
+            <div className="kwcard">
+              <h3>Choose a customer</h3>
+              <p>Use the customer picker to manage private networks.</p>
+              <button onClick={() => go("customers")}>Open customers</button>
+            </div>
+          </div>
+        ) : managed && shared.includes(tab) ? (
+          <div className="kwbody ns">
+            <div className="kwcard">
+              <h3>Workspace administration</h3>
+              <p>
+                This setting applies to the installation. Customer data and
+                secrets are not displayed here.
+              </p>
+              <button onClick={global}>Switch to workspace</button>
+            </div>
+          </div>
+        ) : customerPlan && operational.includes(tab) && !overview && !chat ? (
+          <CustomerPage
+            plan={customerPlan}
+            tab={tab}
+            data={snap}
+            go={go}
+            select={choose}
+          />
         ) : tab === "collectors" && admin && !tenant ? (
-          <Collectors />
+          <Collectors customer={managed ? name : undefined} />
         ) : tab === "planning" ? (
           tenant ? (
             <CustomerView
@@ -621,6 +818,12 @@ export function Workspace({
             />
           ) : (
             <Planner
+              openCustomer={change}
+              customer={managed ? name : undefined}
+              onSaved={(p, n) => {
+                if (managed && change) change(p, n);
+                else update?.(p);
+              }}
               focus={focus}
               choose={choose}
               ask={() => navigate("chat")}
@@ -666,11 +869,13 @@ export function Workspace({
                     </div>
                     {!up?.length ? (
                       <p>
-                        {!snap
-                          ? "Loading…"
-                          : up === null
-                            ? "Metrics unavailable. Check the data source."
-                            : "No scrape targets in this range."}
+                        {focus && !focus.targets.length
+                          ? "No linked targets."
+                          : !snap
+                            ? "Loading…"
+                            : up === null
+                              ? "Metrics unavailable. Check the data source."
+                              : "No scrape targets in this range."}
                       </p>
                     ) : (
                       up.slice(0, 8).map((row, i) => {
@@ -727,13 +932,15 @@ export function Workspace({
                                 : ""
                           }
                         >
-                          {result === undefined
-                            ? "Reading…"
-                            : result === null
-                              ? "Unavailable"
-                              : result.length
-                                ? "Connected"
-                                : "No series"}
+                          {focus && !focus.targets.length
+                            ? "No linked targets"
+                            : result === undefined
+                              ? "Reading…"
+                              : result === null
+                                ? "Unavailable"
+                                : result.length
+                                  ? "Connected"
+                                  : "No series"}
                         </span>
                       </div>
                     ))}
@@ -815,7 +1022,29 @@ export function Workspace({
             )}
           </div>
         ) : (
-          children
+          <>
+            {admin && tab === "discovery" && (
+              <div className="ns">
+                <div className="kwcard">
+                  <strong>Workspace service catalog</strong>
+                  <p>
+                    For customer discovery, select a customer in the sidebar or
+                    open Customers.
+                  </p>
+                  <button onClick={() => go("customers")}>
+                    Open customers
+                  </button>
+                </div>
+              </div>
+            )}
+            {tab === "monitor-alerts" && (
+              <p>
+                Grafana Alerting · Workspace rules and contact points. Katvero
+                does not edit or silence rules.
+              </p>
+            )}
+            {children}
+          </>
         )}
       </div>
     </div>

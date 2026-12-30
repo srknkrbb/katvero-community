@@ -27,7 +27,9 @@ type datacenter struct {
 	Racks []cabinet
 }
 type planningCustomer struct {
-	GrafanaOrg  int64 `json:",omitempty"`
+	Networks    []networkScope `json:",omitempty"`
+	Interval    int            `json:",omitempty"`
+	GrafanaOrg  int64          `json:",omitempty"`
 	Datacenters []datacenter
 	Name        string
 	Racks       []cabinet `json:",omitempty"`
@@ -61,7 +63,7 @@ func validPlan(p capacityPlan) bool {
 			}
 			orgs[c.GrafanaOrg] = true
 		}
-		if !unique(names, c.Name) || c.Racks != nil || c.Datacenters == nil || len(c.Datacenters) > 100 {
+		if !validNetworks(c) || !unique(names, c.Name) || c.Racks != nil || c.Datacenters == nil || len(c.Datacenters) > 100 {
 			return false
 		}
 		sites := map[string]bool{}

@@ -1,6 +1,6 @@
 services:
   katvero-collector:
-    image: katvero-preview/collector:1.1.0
+    image: katvero-preview/collector:1.2.0
     build:
       context: ./delivery/edge
       target: edge

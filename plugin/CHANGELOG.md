@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+Customer switching, scoped evidence, private subnet plans and passive discovery of registered collector targets.
+
 ## 1.1.0
 
 - Ship managed certificate enrollment and renewal, scoped inventory assignments and Collector telemetry in Ask Katvero.

@@ -36,7 +36,7 @@ const css = `
 .kvcollect button.accent{background:#59dec0;color:#08221f;border-color:transparent;font-weight:600}.kvcollect button:disabled{opacity:.5}
 .kvcollect .kwcard{display:grid;gap:16px;overflow-wrap:anywhere}.kvcollect [role=alert]{color:#ffc082}
 `;
-export function Collectors() {
+export function Collectors({ customer }: { customer?: string }) {
   const [list, set] = React.useState<Entry[]>([]),
     [customers, load] = React.useState<Customer[]>([]);
   const [issue, warn] = React.useState(""),
@@ -60,9 +60,21 @@ export function Collectors() {
       const items = await res.json(),
         accounts = await plan.json();
       if (seq.current === version) {
-        set(items);
+        set(
+          items.filter(
+            (v: Entry) =>
+              !customer ||
+              accounts.Customers.some(
+                (c: Customer) => c.Name === customer && c.GrafanaOrg === v.Org,
+              ),
+          ),
+        );
         remember(accounts);
-        load(accounts.Customers.filter((c: Customer) => c.GrafanaOrg));
+        load(
+          accounts.Customers.filter(
+            (c: Customer) => c.GrafanaOrg && (!customer || c.Name === customer),
+          ),
+        );
         connect(true);
       }
     } catch {
@@ -176,7 +188,11 @@ export function Collectors() {
           <div className="kvgrid">
             <label>
               Customer
-              <select required name="org" defaultValue="">
+              <select
+                required
+                name="org"
+                defaultValue={customer ? customers[0]?.GrafanaOrg : ""}
+              >
                 <option value="" disabled>
                   Select customer
                 </option>

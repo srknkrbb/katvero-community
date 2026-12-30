@@ -82,6 +82,7 @@ func main() {
 	if startIssuer() != nil {
 		panic("Invalid issuer configuration")
 	}
+	go scheduledDiscovery(productionDir)
 	server := http.Server{Addr: ":8091", Handler: apiHandler(p, strings.TrimSpace(string(k))), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 35 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
 	if err := server.ListenAndServe(); err != http.ErrServerClosed {
 		println("API unavailable")

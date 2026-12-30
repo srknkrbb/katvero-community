@@ -1,4 +1,4 @@
-# Katvero · Community 1.1.0
+# Katvero · Community 1.2.0
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
@@ -46,7 +46,7 @@ From a trusted ephemeral administration container on the private bridge run `pyt
 
 The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Use the certificate-bound Collector below for overlapping private addresses. Never bind an unqualified shared endpoint as a local target. Sessions recheck plan access on focus and every 15 seconds.
 
-### Katvero Collector · 1.1.0
+### Katvero Collector · 1.2.0
 
 **Managed enrollment**
 
@@ -94,3 +94,16 @@ Use the catalog model selector in a device form or enter the exact manufacturer 
 The pinned Grafana 13.4.1 image supplies React 19.2.8. Build with the matching React DOM lockfile and test rendering after any Grafana update. Run `node --test tests/evidence.test.mjs` in `plugin/` with Node 24.5 or newer. Verify the Overview and Ask Katvero pages in a browser with a fresh local installation.
 
 The login page offers the reviewed Katvero source archive at /source.zip. Only files pinned in source-index.json are included. A mismatch stops preparation. Never add local configuration or secrets to the index. For the derived OpenBao build see build-bao.sh. This source preview contains no third-party service binaries.
+
+## Customer operations in 1.2.0
+
+As a workspace administrator, open **Assets → Customers**, create or open a customer, and use the sidebar picker to switch. The selection is local to this browser tab. Grafana organization access is provisioned separately. A workspace administrator retains administrative access to all customers. Switching clears the current conversation and focus. Return to the workspace for global settings.
+
+1. Register a collector under **Collectors** for a customer with a Grafana organization.
+2. In **Networks**, add a canonical private IPv4 subnet and select its collector. Edit or remove the range here. Removing a range does not uninstall anything or delete inventory.
+3. Under **Discovery**, run a check or schedule it every 15, 60 or 360 minutes. The API checks for due work once per minute. Discovery matches registered endpoints against the plan and checks the last 90 seconds of VictoriaMetrics up samples. No sample is distinct from down. This is passive inventory reconciliation. Unknown hosts are not probed. Link confirmed targets to inventory explicitly.
+4. Use **Ask Katvero** or **Inventory** within the selected scope. Customer Alerts depends on matching ALERTS series. Grafana-managed rules may not publish these series. Use the workspace Alerts page for the authoritative Grafana rule list.
+
+### Automation boundaries
+
+Edit thresholds and evaluation timing in Grafana Alerting. Katvero has no anomaly rule editor or automatic remediation in this flow. The isolated Ansible worker publishes local scrape configuration. To extend it, review and pin the required collection and dependencies, verify artifacts, build them into a new worker image, and test the allowlisted playbook and rollback in isolation before deployment. No runtime module upload is exposed.

@@ -26,10 +26,16 @@ const blank: Device = {
 };
 const url = officeAPI + "planning";
 export function Planner({
+  customer,
+  onSaved,
+  openCustomer,
   focus,
   choose,
   ask,
 }: {
+  customer?: string;
+  onSaved?: (p: Plan, n: string) => void;
+  openCustomer?: (p: Plan, n: string) => void;
   focus?: Focus;
   choose: (f: Focus | undefined) => void;
   ask: () => void;
@@ -40,6 +46,7 @@ export function Planner({
   const { ci, si, ri, di, service } = location;
   const [observed, discover] = React.useState<string[]>([]);
   React.useEffect(() => {
+    if (customer) return;
     void collect(15).then((s) =>
       discover(
         [
@@ -51,6 +58,7 @@ export function Planner({
 
   const catalog = useCatalog(),
     items = catalog.list?.Items || [];
+  const whole = React.useRef<Plan | undefined>(undefined);
   const [plan, set] = React.useState<Plan>();
   const [rear, flip] = React.useState(false),
     [message, show] = React.useState("Loading plans…"),
@@ -62,7 +70,17 @@ export function Planner({
         return r.json();
       })
       .then((p) => {
-        set(p);
+        whole.current = p;
+        set(
+          customer
+            ? {
+                Revision: p.Revision,
+                Customers: p.Customers.filter(
+                  (c: Plan["Customers"][number]) => c.Name === customer,
+                ),
+              }
+            : p,
+        );
         show("");
       })
       .catch(() => show("Cannot read plans. Reload to retry."));
@@ -95,7 +113,16 @@ export function Planner({
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(p),
+        body: JSON.stringify(
+          customer
+            ? {
+                Revision: p.Revision,
+                Customers: whole.current!.Customers.map((c) =>
+                  c.Name === customer ? p.Customers[0] : c,
+                ),
+              }
+            : p,
+        ),
         mode: "same-origin",
       });
       if (!res.ok) {
@@ -107,7 +134,11 @@ export function Planner({
         return;
       }
       const saved = await res.json();
-      set(saved);
+      whole.current = saved;
+      set(
+        customer ? { Revision: saved.Revision, Customers: p.Customers } : saved,
+      );
+      onSaved?.(saved, p.Customers[ci]?.Name || "");
       choose(undefined);
       next();
       show("Plan saved");
@@ -214,16 +245,23 @@ export function Planner({
               <p key={t}>{t}</p>
             ))}
           </details>
-          <form onSubmit={form}>
-            <input type="hidden" name="action" value="customer" />
-            <input
-              aria-label="Customer name"
-              name="name"
-              required
-              placeholder="Customer name"
-            />
-            <button disabled={busy}>Add customer</button>
-          </form>
+          {!customer && (
+            <form onSubmit={form}>
+              <input type="hidden" name="action" value="customer" />
+              <input
+                aria-label="Customer name"
+                name="name"
+                required
+                placeholder="Customer name"
+              />
+              <button disabled={busy}>Add customer</button>
+            </form>
+          )}
+          {!customer && c && openCustomer && (
+            <button onClick={() => openCustomer(plan, c.Name)}>
+              Open customer
+            </button>
+          )}
         </aside>
         <section>
           {current ? (

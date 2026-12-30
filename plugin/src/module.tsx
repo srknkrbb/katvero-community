@@ -10962,7 +10962,7 @@ function OperationsDesk({ t, go, page }: { page: string; t: Translator; go: (pag
       <style>{opsStyle}</style>
       <div className="sixline">
         <span className="sixbadge">
-          ● {t("Lab · simulated devices", "Laboratuvar · örnek cihazlar")} · {"1.1.0"}
+          ● {t("Lab · simulated devices", "Laboratuvar · örnek cihazlar")} · {"1.2.0"}
         </span>
         <div className="sixg">
           <select
@@ -15072,7 +15072,7 @@ type RunRecord = {
   versions: Labels;
   snapshots: Record<string, Labels>;
 };
-const baseline: Labels = JSON.parse("{\"grafana\":\"13.3.2\",\"logs\":\"3.7.11\",\"metrics\":\"v1.157.0\",\"local\":\"1643806f19c1\",\"plugin\":\"1.1.0\"}");
+const baseline: Labels = JSON.parse("{\"grafana\":\"13.3.2\",\"logs\":\"3.7.11\",\"metrics\":\"v1.157.0\",\"local\":\"1643806f19c1\",\"plugin\":\"1.2.0\"}");
 const testNames: Record<string, [string, string]> = {
   ui: ["Interface and permissions", "Arayüz ve yetkiler"],
   backend: ["Go backend", "Go arka ucu"],
@@ -18853,7 +18853,7 @@ function Katvero({
               if(!state.customer) start="connections";
             }catch { allowSetup(false);nameWorkspace("") }
           }
-          setTab(res.tenantPlan?(screen==="chat"?"chat":"planning"):screenKeys.has(screen)?screen:start);
+          setTab(res.tenantPlan?(["chat","planning","overview","monitor-metrics","monitor-logs","monitor-alerts","office","topology","msp"].includes(screen)?screen:"planning"):screenKeys.has(screen)?screen:start);
         }else setTab("msp");
       }
       if (!res.msp && (tab === "msp" || tab === "topology")) choose("home");
@@ -18970,7 +18970,7 @@ function Katvero({
   if(!initial && !board.role) return <div style={{padding:32}}>{err?"Unable to load Katvero. Check your access and refresh.":"Loading Katvero…"}</div>;
   if(modern){
     const admin=canConfigure;
-    if(board.tenantPlan)return <div className="sb kf" lang="en"><style>{css+layout}</style><Workspace tenant={board.tenantPlan} tab={tab==="chat"?"chat":"planning"} go={choose} admin={false} name={board.tenantPlan.Customers[0].Name}>{null}</Workspace></div>;
+    if(board.tenantPlan)return <div className="sb kf" lang="en"><style>{css+layout}</style><Workspace tenant={board.tenantPlan} tab={tab} go={choose} admin={false} name={board.tenantPlan.Customers[0].Name}>{null}</Workspace></div>;
     const wizard=["connections","integrations","discovery","credentials","policies","history"].includes(tab);
     return <div className="sb kf" lang="en"><style>{css+layout}</style>
       <Workspace tab={tab} go={choose} admin={admin} name={workspaceName}>
