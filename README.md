@@ -2,17 +2,42 @@
 
 [AGPL-3.0-only](LICENSE) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
-Katvero brings monitoring, inventory and AI-assisted incident review into Grafana. This source snapshot targets a fresh Docker Compose lab only. It contains no customer database, signed distribution or Kubernetes release. An external AI provider is not provisioned automatically.
+Katvero helps on-call teams investigate service incidents across customers. Start with a daily briefing, inspect the evidence behind a recommendation and record what resolved the case. The stack runs on your own Docker host.
 
-![Katvero Agent Office with synthetic data](office.jpg)
+**Release candidate for isolated evaluation.** [Release status and limitations](REVIEW.md) · [Acceptance checklist](release/ACCEPTANCE.md) · [Grafana integration](GRAFANA.md)
 
-The Agent Office screenshot uses synthetic data. See the [service architecture and review guide](GRAFANA.md). A new installation starts with an empty inventory.
+```mermaid
+flowchart LR
+  C[Collector] --> M[VictoriaMetrics and Loki]
+  M --> G[Grafana alerts]
+  G --> I[Incident center]
+  I --> A[Local AI review]
+  A --> O[Operator decision]
+  O --> H[Case history]
+  O --> S[Optional Ansible lab]
+  S --> V[Health check or rollback]
+```
+
+| Goal | Open |
+|---|---|
+| Start a new workspace | [Source checkout](#isolated-build) or [offline bundle](#start-here) |
+| Connect a site | [Customer access](#customer-access) and [collector enrollment](#katvero-collector--200-rc1) |
+| Investigate an alert | [Operator walkthrough](#operator-walkthrough) and [Ask Katvero](#ask-katvero) |
+| Practice a recovery | [Cold recovery](#upgrade-and-cold-recovery) and [managed target](#two-person-managed-target-exercise) |
+
+<details><summary>Earlier Agent Office example with synthetic data</summary>
+
+![Agent Office example](office.jpg)
+
+A new installation starts with an empty inventory.
+
+</details>
 
 ## Start here
 
 For a trusted offline bundle on a matching Docker host, verify the package provenance separately, then run `sh start.sh` from its directory. This checks the archive, loads the bundled images and starts the base stack on loopback. Keep port 18976 and the Compose subnets free. The optional local AI overlay needs a separately obtained pinned llama.cpp image and a local model. Allow one model to become healthy before evaluating latency. Reassess archived evidence reruns local inference without changing case state or resending email. No external AI, SMTP route, client identity or intervention worker is enabled by default. The bundle is an unsigned, single-architecture local candidate. Checksums detect corruption and do not authenticate a publisher.
 
-For a source checkout with the prerequisites below, run `sh release/source-up.sh`. To produce an offline bundle after building the core and optional images, run `bash release/package.sh /absolute/new-directory`. The client, intake, rehearsal and managed-web images must also be built locally first.
+The source checkout does not include prebuilt images. With the prerequisites below, run `sh release/source-up.sh`. To produce an offline bundle after building the core and optional images, run `bash release/package.sh /absolute/new-directory`. The client, intake, rehearsal and managed-web images must also be built locally first.
 
 ### Operator walkthrough
 
@@ -74,7 +99,7 @@ Organization 1 is the trusted operator workspace. Never enroll customers there. 
 
 From a trusted ephemeral administration container on the private bridge run `python3 delivery/v1/customer_org.py` with CUSTOMER_ORG set to the numeric organization ID. Mount the current Grafana admin password file at /run/secrets/admin and the read-only apiaccess volume at /run/katvero-auth. The script verifies the membership and empty data sources before configuring a distinct plugin key. Re-provision after rotating the bridge key. In Infrastructure select the customer, expand Manage customer & datacenters, enter that organization ID and save access. Clear the field to revoke access. Never recycle customer identifiers or instance labels.
 
-The customer view shows only Infrastructure and Ask Katvero. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Use the certificate-bound Collector below for overlapping private addresses. Never bind an unqualified shared endpoint as a local target. Sessions recheck plan access on focus and every 15 seconds.
+Customer viewers have read-only, scoped pages for infrastructure, telemetry and Ask Katvero. Operator case management requires the central administrator role. The API checks organization credentials, Viewer role, current plan revision and exact instance ownership on each evidence request. Only fixed queries reach Loki and VictoriaMetrics. The model sees the question and aggregate counts, with no tools or access to the data sources. Customers have no write access to shared planning or catalog records. This uses a shared telemetry store and requires globally unique, trustworthy instance labels. Use the certificate-bound Collector below for overlapping private addresses. Never bind an unqualified shared endpoint as a local target. Sessions recheck plan access on focus and every 15 seconds.
 
 ### Katvero Collector · 2.0.0-rc.1
 

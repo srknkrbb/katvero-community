@@ -9,9 +9,10 @@ This review build targets Linux on AMD64 or ARM64. It has been tested with Grafa
 ## Getting started
 
 1. Use an isolated, provisioned Katvero installation. Complete the initial administrator setup before granting others access.
-2. Create a customer in the setup wizard and confirm the local VictoriaMetrics and Loki connections. External connections can remain disabled.
+2. Create a customer in Infrastructure → Customers and confirm the local VictoriaMetrics and Loki connections. External connections can remain disabled.
 3. Open the inventory, select a device and review its available evidence. Data appears after collection. Empty panels can indicate that a source has not yet produced observations.
 4. Open the metrics, logs and alerts views to compare evidence for the same period. Review any proposed action before making a change.
+5. Review the daily briefing. Use Incident center to claim a case, check delivery and recovery, reassess archived observations locally or record a resolution. Only notifications delivered to Katvero appear in this queue. The optional Action catalog is limited to the isolated lab.
 
 ## Access and data
 

@@ -1,4 +1,12 @@
-# Katvero 1.0.2 · Grafana review
+# Grafana integration · 2.0.0-rc.1
+
+RC1 runs inside the Grafana instance supplied by the Katvero Compose stack. Use the matching plugin and service from the same checkout. A standalone ZIP does not provision the API or telemetry. For a local install follow the [operator walkthrough](README.md#operator-walkthrough). For release evidence see [REVIEW.md](REVIEW.md).
+
+The central organization manages cases and rules. A dedicated customer organization has separately scoped read-only access. The authenticated Katvero webhook records firing and recovery states. A case closure records an operator decision and does not change the Grafana rule. Live alert series can omit Grafana-managed alerts. Compare provisioned rules under Incident center → Monitoring coverage.
+
+## Historical catalog submission · 1.0.2
+
+The existing catalog review is for 1.0.2. RC1 has not been submitted or signed. The following instructions document that earlier submission only.
 
 Use the [platform tag](https://github.com/srknkrbb/katvero-community/tree/v1.0.2) for Docker Compose. The [catalog source tag](https://github.com/srknkrbb/katvero-community/tree/grafana-v1.0.2) contains the same plugin subtree with src/plugin.json at its root. See plugin/README.md for the Webpack and Mage build. The original Agent Office screenshot is illustrative and uses synthetic data.
 
