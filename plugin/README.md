@@ -22,7 +22,7 @@ Katvero uses Grafana authentication and organization roles. Administrative setup
 
 During review, report the app and Grafana versions, a sanitized reproduction procedure and the affected view through the designated Katvero review contact. This candidate is for controlled evaluation only.
 
-## Reproduce 2.0.0-rc.1
+## Reproduce 2.0.0-rc.1.1
 
 Use Linux or macOS, Go 1.27.5, Node 24.5 or later, npm 11 and Python 3.12 or later. Run in this directory.
 
@@ -35,7 +35,7 @@ export PATH="$(go env GOPATH)/bin:$PATH"
 export GOFLAGS="-trimpath -buildvcs=false"
 mage build:linux
 mage build:linuxARM64
-python3 package.py ../katvero-signalbrief-app-2.0.0-rc.1.zip
+python3 package.py ../katvero-signalbrief-app-2.0.0-rc.1.1.zip
 ```
 
 The companion API is provisioned by the [Katvero Compose stack](https://github.com/srknkrbb/katvero-community). It runs on the isolated katvero-api network endpoint. Only organization 1 is supported. The Grafana backend forwards the signed-in identity and enforces administrator-only changes. No browser can supply a service credential. Use synthetic data only. Original code is AGPL-3.0-only.

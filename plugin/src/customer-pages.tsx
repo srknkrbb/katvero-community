@@ -66,6 +66,7 @@ export function Customers({
   );
 }
 export function CustomerPage({
+  focus,
   plan,
   tab,
   data,
@@ -75,6 +76,7 @@ export function CustomerPage({
   plan: Plan;
   tab: string;
   data?: Snapshot;
+  focus?: Focus;
   go: (v: string) => void;
   select: (v: Focus) => void;
 }) {
@@ -82,10 +84,103 @@ export function CustomerPage({
     root = tree(plan)[0];
   const view = (t: string) => go(t);
   const state = (id: string) => {
+    if (focus && !focus.targets.includes(id)) return "Outside selected scope";
     const sample = data?.up?.find((r) => r.name === id);
     return sample ? (sample.value === 1 ? "Up" : "Down") : "No current sample";
   };
-  if (tab === "msp" || tab === "office" || tab === "topology") {
+  if (tab === "office" || tab === "topology") {
+    return (
+      <section className="kwbody ns">
+        <div className="kwcard">
+          <div className="line">
+            <h3>{c.Name} · Service map</h3>
+            <button onClick={() => select(root.focus)}>Show all targets</button>
+          </div>
+          <small>
+            Configured links from rack to service. Select a target to inspect
+            its logs. These paths do not imply observed network traffic.
+          </small>
+          {!root.children.length && (
+            <p>
+              No datacenters yet.{" "}
+              <button onClick={() => view("planning")}>
+                Open Infrastructure
+              </button>
+            </p>
+          )}
+        </div>
+        {c.Datacenters.map((dc) => (
+          <section key={dc.Name} className="kwcard">
+            <h3>{dc.Name}</h3>
+            {!dc.Racks.length && <p>No racks assigned</p>}
+            {dc.Racks.map((r) => (
+              <div key={r.Name}>
+                <h4>
+                  {r.Name} · {r.Height}U
+                </h4>
+                {!r.Devices.length && <p>No devices assigned</p>}
+                {r.Devices.map((d) => (
+                  <div key={d.Name} className="line">
+                    <strong>{d.Name}</strong>
+                    <div>
+                      {!d.Bindings?.length
+                        ? "No linked targets"
+                        : d.Bindings.map((b) => {
+                            const health = state(b.Instance);
+                            const path = [
+                              c.Name,
+                              dc.Name,
+                              r.Name,
+                              d.Name,
+                              b.Service,
+                              b.Instance,
+                            ]
+                              .filter(Boolean)
+                              .join(" / ");
+                            return (
+                              <button
+                                style={{
+                                  height: "auto",
+                                  whiteSpace: "normal",
+                                  overflowWrap: "anywhere",
+                                  textAlign: "left",
+                                  padding: 10,
+                                  margin: 4,
+                                  borderLeft:
+                                    "3px solid " +
+                                    (health === "Up"
+                                      ? "#50dac2"
+                                      : health === "Down"
+                                        ? "#fc7777"
+                                        : "#8295ad"),
+                                }}
+                                key={b.Instance}
+                                onClick={() => {
+                                  select({
+                                    ...root.focus,
+                                    path,
+                                    level: "Target",
+                                    targets: [b.Instance],
+                                  });
+                                  view("monitor-logs");
+                                }}
+                              >
+                                {b.Service || "Device"} → {b.Instance} ·{" "}
+                                {health} ↗
+                              </button>
+                            );
+                          })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </section>
+        ))}
+      </section>
+    );
+  }
+  if (tab === "msp") {
     const inventory = c.Datacenters.flatMap((dc) =>
       dc.Racks.flatMap((r) =>
         r.Devices.map((d) => ({ path: dc.Name + " / " + r.Name, device: d })),
@@ -94,9 +189,7 @@ export function CustomerPage({
     return (
       <div className="kwbody ns">
         <div className="kwcard">
-          <h3>
-            {tab === "msp" ? "Inventory" : "Mapped connections"} · {c.Name}
-          </h3>
+          <h3>Inventory · {c.Name}</h3>
           <small>Infrastructure assignments · {inventory.length} devices</small>
           {!inventory.length && (
             <p>
@@ -164,9 +257,11 @@ export function CustomerPage({
           <h3>{labels[k]}</h3>
           {!data?.[k]?.length && (
             <small>
-              {data?.[k] === null
-                ? "Source unavailable"
-                : "No matching samples"}
+              {!data
+                ? "Awaiting evidence"
+                : data?.[k] === null
+                  ? "Source unavailable"
+                  : "No matching samples"}
             </small>
           )}
           {data?.[k]?.map((r, i) => (
@@ -181,11 +276,10 @@ export function CustomerPage({
       ))}
       <button
         onClick={() => {
-          select(root.focus);
           view("chat");
         }}
       >
-        Ask about {c.Name}
+        Ask about {focus?.path || c.Name}
       </button>
     </div>
   );

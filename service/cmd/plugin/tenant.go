@@ -92,12 +92,12 @@ func tenantRoute(w http.ResponseWriter, r *http.Request, org int64, route, dir s
 		}
 	}
 	if r.Method == "POST" && route == "/api/office/evidence" {
-		var q evidenceRequest
+		var q windowRequest
 		if !decodeInput(w, r, &q, 32768) || !q.allowed(p) {
 			w.WriteHeader(403)
 			return
 		}
-		result := tenantSnapshot(r.Context(), q, org)
+		result := readWindows(r.Context(), q, org)
 		if current, ok := readTenant(dir, org); !ok || current.Revision != p.Revision {
 			w.WriteHeader(403)
 			return
@@ -174,7 +174,25 @@ func fetchCounts(ctx context.Context, loki bool, expr string, at int64, allowed 
 	return rows
 }
 func tenantSnapshot(ctx context.Context, q evidenceRequest, org int64) map[string]any {
+	return snapshotAt(ctx, q, org, time.Now().Unix())
+}
+
+type windowRequest struct {
+	evidenceRequest
+	Compare bool
+}
+
+// Windows share a server timestamp. Clients cannot override the clock or selector.
+func readWindows(ctx context.Context, q windowRequest, org int64) map[string]any {
 	at := time.Now().Unix()
+	current := snapshotAt(ctx, q.evidenceRequest, org, at)
+	if q.Compare && ctx.Err() == nil {
+		current["previous"] = snapshotAt(ctx, q.evidenceRequest, org, at-int64(q.Minutes)*60)
+	}
+	return current
+}
+
+func snapshotAt(ctx context.Context, q evidenceRequest, org, at int64) map[string]any {
 	out := map[string]any{"minutes": q.Minutes, "time": at * 1000, "instances": q.Instances}
 	allowed := map[string]bool{}
 	parts := []string{}
@@ -254,7 +272,7 @@ func tenantSnapshot(ctx context.Context, q evidenceRequest, org int64) map[strin
 
 // Organization 1 operators may inspect one mapped customer at a time.
 func operatorEvidence(w http.ResponseWriter, r *http.Request, dir string) {
-	var q evidenceRequest
+	var q windowRequest
 	if r.Method != "POST" || !decodeInput(w, r, &q, 32768) || len(q.Instances) == 0 {
 		w.WriteHeader(400)
 		return
@@ -270,7 +288,7 @@ func operatorEvidence(w http.ResponseWriter, r *http.Request, dir string) {
 		w.WriteHeader(403)
 		return
 	}
-	result := tenantSnapshot(r.Context(), q, org)
+	result := readWindows(r.Context(), q, org)
 	if current, ok := readTenant(dir, org); !ok || current.Revision != p.Revision {
 		w.WriteHeader(403)
 		return

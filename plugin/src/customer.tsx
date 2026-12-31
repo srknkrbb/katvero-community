@@ -6,6 +6,7 @@ import { officeAPI } from "./assistant";
 export async function customerEvidence(
   focus: Focus | undefined,
   minutes: Scope,
+  compare = false,
 ): Promise<Snapshot> {
   if (!focus?.targets.length) throw Error("Missing customer scope");
   const r = await fetch(officeAPI + "evidence", {
@@ -17,8 +18,9 @@ export async function customerEvidence(
       Revision: focus.revision,
       Instances: focus.targets,
       Minutes: minutes,
+      Compare: compare,
     }),
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(compare ? 19000 : 12000),
   });
   if (!r.ok) throw Error("Evidence unavailable");
   return r.json();

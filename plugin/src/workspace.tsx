@@ -1,3 +1,4 @@
+import { compareWindows } from "./evidence";
 import { Desk, Start } from "./casebook";
 import { secondOpinion } from "./cloud";
 import { Management } from "./management";
@@ -84,6 +85,7 @@ const clock = (d: number) =>
 const prompts = [
   "How healthy is my infrastructure?",
   "Any log errors?",
+  "Compare log errors with the previous period",
   "Which targets went down?",
 ];
 const periods: Scope[] = [15, 60, 360, 1440];
@@ -123,6 +125,54 @@ function Answer({ turn }: { turn: Turn }) {
     <div className="kwturn">
       <div className="kwquestion">{turn.text}</div>
       <strong>✦ &nbsp; Katvero</strong>
+      {result.previous && (
+        <section className="kwcard">
+          <h4>Period comparison · {result.minutes} min each</h4>
+          <p>
+            {new Date(
+              result.previous.time - result.minutes * 60000,
+            ).toLocaleString("en-GB")}{" "}
+            → {new Date(result.previous.time).toLocaleString("en-GB")} →{" "}
+            {new Date(result.time).toLocaleString("en-GB")}
+          </p>
+          <div style={{ overflowX: "auto" }}>
+            <table
+              style={{
+                width: "100%",
+                textAlign: "left",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              <thead>
+                <tr>
+                  <th>Signal</th>
+                  <th>Previous</th>
+                  <th>Current</th>
+                  <th>Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {compareWindows(result, ctx.target).map((r) => (
+                  <tr key={r.label}>
+                    <th scope="row">{r.label}</th>
+                    <td>{r.before ?? "—"}</td>
+                    <td>{r.current ?? "—"}</td>
+                    <td>
+                      {r.delta === null
+                        ? "—"
+                        : (r.delta > 0 ? "+" : "") + r.delta}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <small>
+            — means no supporting samples. Check reporting coverage before
+            interpreting changes. AI commentary covers the current period only.
+          </small>
+        </section>
+      )}
       {turn.ai ? (
         <section
           style={{
@@ -528,10 +578,23 @@ function Scoped({
       const collectorScope =
         focus?.targets.length &&
         focus.targets.every((t) => t.startsWith("kvc:"));
-      const result =
-        tenant || (admin && collectorScope)
-          ? await customerEvidence(focus, ctx.minutes)
-          : await collect(ctx.minutes, focus?.targets);
+      const compare =
+        ctx.intent !== "help" &&
+        /previous period|previous window|prior period/i.test(text);
+      const scoped = tenant || (admin && collectorScope);
+      const result = scoped
+        ? await customerEvidence(focus, ctx.minutes, compare)
+        : await collect(ctx.minutes, focus?.targets);
+      if (compare && !scoped && epoch.current === turnEpoch)
+        result.previous = await collect(
+          ctx.minutes,
+          focus?.targets,
+          result.time - ctx.minutes * 60000,
+        );
+      if (compare && !result.previous && epoch.current === turnEpoch) {
+        block("Previous period unavailable. Refresh and try again.");
+        return;
+      }
       if (epoch.current !== turnEpoch) return;
       if (
         focus &&
@@ -801,18 +864,24 @@ function Scoped({
           </div>
         </div>
         <style>{treeStyle}</style>
-        {active && focus && (overview || chat) && (
-          <div className="infScope">
-            <b>{focus.path}</b>
-            <span>
-              {focus.level} · {focus.targets.length} linked
-            </span>
-            <button onClick={() => navigate("planning")}>Change scope</button>
-            <button disabled={busy} onClick={() => choose(root)}>
-              {customerPlan ? "All customer targets" : "Use entire workspace"}
-            </button>
-          </div>
-        )}
+        {active &&
+          focus &&
+          (overview ||
+            chat ||
+            ["monitor-logs", "monitor-metrics", "monitor-alerts"].includes(
+              tab,
+            )) && (
+            <div className="infScope">
+              <b>{focus.path}</b>
+              <span>
+                {focus.level} · {focus.targets.length} linked
+              </span>
+              <button onClick={() => navigate("planning")}>Change scope</button>
+              <button disabled={busy} onClick={() => choose(root)}>
+                {customerPlan ? "All customer targets" : "Use entire workspace"}
+              </button>
+            </div>
+          )}
         {active &&
           focus &&
           (overview || chat) &&
@@ -829,6 +898,23 @@ function Scoped({
             plan={full}
             customer={managed ? name : ""}
             brief={false}
+            investigate={
+              root
+                ? (target, route) => {
+                    if (!root.targets.includes(target)) {
+                      block("Target no longer linked. Refresh Infrastructure.");
+                      return;
+                    }
+                    choose({
+                      ...root,
+                      path: root.path + " / " + target,
+                      level: "Target",
+                      targets: [target],
+                    });
+                    navigate(route);
+                  }
+                : undefined
+            }
             go={navigate}
             refresh={refresh}
             snap={snap}
@@ -886,6 +972,7 @@ function Scoped({
           </div>
         ) : customerPlan && operational.includes(tab) && !overview && !chat ? (
           <CustomerPage
+            focus={focus}
             plan={customerPlan}
             tab={tab}
             data={snap}
@@ -930,12 +1017,18 @@ function Scoped({
                       snap={snap}
                       focus={focus?.targets}
                     />
-                    <Start
-                      plan={full}
-                      customer={managed ? name : ""}
-                      go={navigate}
-                      snap={snap}
-                    />
+                    {(!focus || focus.level === "Customer") && (
+                      <Start
+                        openCustomer={(n) => {
+                          change?.(full, n);
+                          navigate("overview");
+                        }}
+                        plan={full}
+                        customer={managed ? name : ""}
+                        go={navigate}
+                        snap={snap}
+                      />
+                    )}
                   </>
                 )}
                 <section className="askhero">

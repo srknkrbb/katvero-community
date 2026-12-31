@@ -197,3 +197,9 @@ Run the disposable acceptance suite after building the rehearsal image.
 ```sh
 docker run --rm --network none --read-only --user 472:472 --cap-drop ALL --tmpfs /tmp --tmpfs /lab:uid=472,gid=472,mode=0700 --tmpfs /pipe:uid=472,gid=472,mode=0700 -i katvero-preview/rehearsal:2.0.0-rc.1 python -IB - <delivery/v1/test_rehearsal.py
 ```
+
+### Evaluating the latest source
+
+See [the three-role walkthrough](REVIEW.md#follow-up-on-main--unreleased) for changes since the RC1 baseline. Start with a customer card in Overview. In Ask Katvero choose a period and select **Compare log errors with the previous period**. For installation diagnostics run `python3 release/doctor.py` from the Compose directory. See [base profile checks](release/ACCEPTANCE.md#read-only-base-profile-check) for limits.
+
+The source tree uses plugin build 2.0.0-rc.1.1 to distinguish the UI from the original RC1 package. Compose tags remain at the RC1 baseline. Rebuild from a single commit and record image digests before evaluation. No new signed release has been published.

@@ -6,3 +6,4 @@ docker compose config --quiet
 (cd delivery/v1 && python3 -B -m unittest test_control test_connectors test_discovery)
 (cd plugin && go test ./pkg/...)
 (cd service && go test ./cmd/plugin ./internal/... ./simulation)
+(cd release && python3 -B -m unittest test_doctor)

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-rc.1.1 (development)
+Customer workspaces, online collector checks, safer review drafts, target-specific investigation, closure metrics and adjacent time windows.
+
 ## 2.0.0-rc.1
 Daily briefing, operator case lifecycle, delivery and recovery evidence, monitoring coverage, guided setup and customer-scoped collector configuration. Optional dual-review Nginx action for an isolated lab.
 

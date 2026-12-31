@@ -59,14 +59,15 @@ export type Snapshot = Record<Source, Result> & {
   expressions?: Record<Source, string> &
     Partial<Record<"cpu" | "memory" | "events" | "appErrors", string>>;
   instances?: string[];
+  previous?: Snapshot;
   time: number;
   minutes: Scope;
 };
 export async function collect(
   minutes: Scope,
   instances?: string[],
+  time = Date.now(),
 ): Promise<Snapshot> {
-  const time = Date.now();
   const expressions = queries(minutes, instances);
   async function read(key: Source): Promise<Result> {
     const loki = ["logs", "errors", "refused", "timeouts"].includes(key);
@@ -321,4 +322,47 @@ export function explain(data: Snapshot, ctx: Context) {
     ],
   };
   return answers[ctx.intent];
+}
+
+export function compareWindows(s: Snapshot, target: string) {
+  const prior = s.previous;
+  if (
+    !prior ||
+    prior.minutes !== s.minutes ||
+    prior.time !== s.time - 60000 * s.minutes
+  )
+    return [];
+  function counts(snapshot: Snapshot) {
+    const selected = (input: Result) =>
+      input?.filter((e) => !target || e.name === target);
+    const logs = selected(snapshot.logs),
+      errors = selected(snapshot.errors),
+      samples = selected(snapshot.failures);
+    const sum = (rows: Entry[]) => rows.reduce((n, r) => n + r.value, 0);
+    return [
+      logs?.length ? sum(logs) : null,
+      logs?.length && errors ? sum(errors) : null,
+      samples?.length
+        ? new Set(samples.filter((x) => x.value === 0).map((x) => x.name)).size
+        : null,
+      samples?.length ? new Set(samples.map((x) => x.name)).size : null,
+    ];
+  }
+  const old = counts(prior),
+    now = counts(s);
+  return [
+    "Log entries",
+    "Error entries",
+    "Targets with downtime",
+    "Reporting targets",
+  ].map((label, i) => {
+    const before = old[i],
+      current = now[i];
+    return {
+      label,
+      before,
+      current,
+      delta: before === null || current === null ? null : current - before,
+    };
+  });
 }

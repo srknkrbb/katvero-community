@@ -60,6 +60,7 @@ export function Desk({
   refresh,
   snap,
   focus,
+  investigate,
 }: {
   plan: Plan;
   customer: string;
@@ -68,7 +69,9 @@ export function Desk({
   refresh: number;
   snap?: Snapshot;
   focus?: string[];
+  investigate?: (target: string, route: string) => void;
 }) {
+  const [failed, fail] = React.useState(false);
   const [book, show] = React.useState<Book>(),
     [id, pick] = React.useState(""),
     [filter, choose] = React.useState("Active"),
@@ -113,9 +116,15 @@ export function Desk({
           Customer: customer,
           Revision: rev,
         });
-        if (live) show(b);
+        if (live) {
+          show(b);
+          fail(false);
+        }
       } catch {
-        if (live) show(undefined);
+        if (live) {
+          show(undefined);
+          fail(true);
+        }
       } finally {
         loading = false;
       }
@@ -131,7 +140,26 @@ export function Desk({
     (i) => !brief || !focus || focus.includes(i.Target),
   );
   const active = items.filter((i) => status(i) !== "Closed");
-  const day = items.filter((i) => Date.now() - i.At * 1000 < 86400000);
+  const now = Date.now() / 1000;
+  const recent = (at: number) => at <= now && at > now - 86400;
+  const day = items.filter((i) => recent(i.At));
+  const closed = items.filter(
+    (i) =>
+      i.State !== "lab-only" &&
+      status(i) === "Closed" &&
+      recent(i.Events![0].At) &&
+      i.Events![0].At >= i.At,
+  );
+  const oldest = active
+    .filter((i) => i.State !== "lab-only" && i.At <= now)
+    .sort((a, b) => a.At - b.At)[0];
+  const minutesToClose = closed.length
+    ? Math.round(
+        closed.reduce((sum, i) => sum + i.Events![0].At - i.At, 0) /
+          60 /
+          closed.length,
+      )
+    : null;
   const rows = items.filter(
     (i) =>
       (filter === "All" ||
@@ -143,12 +171,19 @@ export function Desk({
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
+  const [draftSequence, lock] = React.useState<number>();
   const current = id ? rows.find((i) => i.ID === id) : rows[0];
   React.useEffect(() => {
     edit("");
+    lock(undefined);
     warn("");
   }, [current?.ID]);
+  const conflict =
+    !!note &&
+    draftSequence !== undefined &&
+    draftSequence !== (current?.Events?.[0]?.Sequence || 0);
   async function save(i: Item, Status: string) {
+    if (conflict || busy) return;
     wait(true);
     warn("");
     try {
@@ -211,17 +246,28 @@ export function Desk({
         </p>
       )}
     </>
+  ) : !failed ? (
+    <p role="status">Loading incident history…</p>
   ) : (
     <p role="status">
       Inbox not available yet.{" "}
       <button onClick={() => reload((t) => t + 1)}>Retry</button>
     </p>
   );
+  if (!book) return <div className="ns kwcard">{cases}</div>;
   if (brief)
     return (
       <div className="ns">
         <section className="kwcard">
           {cases}
+          {book && (
+            <p>
+              Excluding lab records · {closed.length} closed in 24h · Mean time
+              from first signal to closure{" "}
+              {minutesToClose === null ? "—" : minutesToClose + " min"} · Oldest
+              active {oldest ? stamp(oldest.At) : "—"}
+            </p>
+          )}
           {active.length > 0 && (
             <p>
               Next review ·{" "}
@@ -419,22 +465,61 @@ export function Desk({
               >
                 Review automation
               </button>
-              <button onClick={() => go("monitor-logs")}>Scope logs</button>
+              {investigate &&
+              book?.Targets &&
+              Object.values(book.Targets).some(
+                (x) =>
+                  x.Target === current.Target &&
+                  x.Customer === current.Customer,
+              ) ? (
+                <>
+                  <button
+                    onClick={() => investigate(current.Target, "monitor-logs")}
+                  >
+                    Target logs
+                  </button>
+                  <button onClick={() => investigate(current.Target, "chat")}>
+                    Ask about this target
+                  </button>
+                </>
+              ) : (
+                <small>
+                  Select the mapped customer to investigate this target.
+                </small>
+              )}
             </div>
             <h4>Operator review</h4>
+            {conflict && (
+              <p role="alert">
+                Another review changed this case. Read the updated history
+                before saving.{" "}
+                <button
+                  onClick={() => lock(current.Events?.[0]?.Sequence || 0)}
+                >
+                  Keep draft against latest review
+                </button>
+              </p>
+            )}
             <input
               style={{ width: "100%" }}
               aria-label="Resolution note"
               placeholder="Diagnosis and outcome · no secrets"
               maxLength={400}
               value={note}
-              onChange={(e) => edit(e.target.value)}
+              disabled={busy}
+              onChange={(e) => {
+                pick(current.ID);
+                if (!note) lock(current.Events?.[0]?.Sequence || 0);
+                edit(e.target.value);
+              }}
             />
             <div className="line">
               <button
                 className="accent"
                 disabled={
-                  busy || (status(current) === "Investigating" && !note.trim())
+                  busy ||
+                  conflict ||
+                  (status(current) === "Investigating" && !note.trim())
                 }
                 onClick={() =>
                   void save(
@@ -493,6 +578,7 @@ export function Desk({
 }
 
 export function Start({
+  openCustomer,
   plan,
   customer,
   go,
@@ -502,6 +588,7 @@ export function Start({
   customer: string;
   go: (s: string) => void;
   snap?: Snapshot;
+  openCustomer: (name: string) => void;
 }) {
   const c = plan.Customers.find((x) => x.Name === customer);
   const targets = c
@@ -510,12 +597,19 @@ export function Start({
   const [count, set] = React.useState<number>();
   React.useEffect(() => {
     let alive = true;
+    set(undefined);
     if (c?.GrafanaOrg)
-      request<{ Org: number }[]>("collectors")
+      request<{ Org: number; State: string }[]>("collectors")
         .then((a) => {
-          if (alive) set(a.filter((x) => x.Org === c.GrafanaOrg).length);
+          if (alive)
+            set(
+              a.filter((x) => x.Org === c.GrafanaOrg && x.State === "Online")
+                .length,
+            );
         })
-        .catch(() => {});
+        .catch(() => {
+          if (alive) set(-1);
+        });
     return () => {
       alive = false;
     };
@@ -531,8 +625,10 @@ export function Start({
     [
       "Collector",
       "collectors",
-      !!count,
-      "Register a collector using a one-time code",
+      (count ?? 0) > 0,
+      count === -1
+        ? "Collector check unavailable. Open Collectors to retry."
+        : "Register a collector and confirm it is online",
     ],
     [
       "Network",
@@ -556,14 +652,78 @@ export function Start({
       "Verify all linked targets in this scope",
     ],
   ];
+  if (!c && plan.Customers.length)
+    return (
+      <section className="ns kwcard">
+        <small className="kwsignal">CUSTOMER WORKSPACES</small>
+        <div className="line">
+          <h3>Choose where to investigate</h3>
+          <button onClick={() => go("customers")}>Manage customers</button>
+        </div>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit,minmax(min(230px,100%),1fr))",
+            gap: 12,
+          }}
+        >
+          {plan.Customers.map((x) => {
+            const devices = x.Datacenters.flatMap((dc) =>
+              dc.Racks.flatMap((r) => r.Devices),
+            ).length;
+            const linked = new Set(
+              tree({ Revision: plan.Revision, Customers: [x] })[0].focus
+                .targets,
+            ).size;
+            return (
+              <button
+                key={x.Name}
+                onClick={() => openCustomer(x.Name)}
+                style={{
+                  textAlign: "left",
+                  height: "auto",
+                  whiteSpace: "normal",
+                  padding: 16,
+                  overflowWrap: "anywhere",
+                }}
+              >
+                <strong>{x.Name} →</strong>
+                <p>
+                  {x.Datacenters.length}{" "}
+                  {x.Datacenters.length === 1 ? "site" : "sites"} · {devices}{" "}
+                  {devices === 1 ? "device" : "devices"} · {linked}{" "}
+                  {linked === 1 ? "target" : "targets"}
+                </p>
+                <small>
+                  {!x.GrafanaOrg
+                    ? "Organization required"
+                    : !linked
+                      ? "Link first target"
+                      : "Review coverage"}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  const next = steps.find((s) => !s[2]);
   const done = steps.filter((s) => s[2]).length;
   return (
     <section className="ns">
       <div className="kwcard">
+        {next && (
+          <div className="line">
+            <span>Next · {next[3]}</span>
+            <button className="accent" onClick={() => go(next[1])}>
+              {next[0]} →
+            </button>
+          </div>
+        )}
         <details open={!c && !plan.Customers.length}>
           <summary>
-            Getting started · {done}/{steps.length} verified · {targets.length}{" "}
-            linked targets
+            Getting started · {done}/{steps.length} setup checks met ·{" "}
+            {targets.length} linked targets
           </summary>
           {steps.map(([label, route, ok, help], i) => (
             <div className="line" key={route}>
